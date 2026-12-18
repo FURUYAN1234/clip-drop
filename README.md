@@ -3,7 +3,7 @@
 Drop a .clip file on Windows to extract editable SVG paths from its stored vector strokes. CLIP Drop also traces raster layers into outline paths, and saves a layered PSD and a reference PNG in the same conversion. / クリスタの原稿（.clip）をドロップすると、ベクターレイヤーに保存された線を編集できるSVGパスとして取り出せます。ラスター層の輪郭もSVGに加え、レイヤー付きPSDと照合用PNGを同時に保存します。
 
 <p>
-  <a href="https://github.com/FURUYAN1234/clip-drop/releases/download/v0.1.1/CLIP-Drop-v0.1.1-win-x64.zip"><img src="assets/buttons/download-windows.png" alt="Download the Windows x64 ZIP / Windows版ZIPをダウンロード" width="260"></a>
+  <a href="https://github.com/FURUYAN1234/clip-drop/archive/refs/heads/main.zip"><img src="assets/buttons/download-source.svg" alt="Download the source ZIP / ソースZIPを取得" width="260"></a>
   <a href="https://furuyan1234.github.io/clip-drop/"><img src="assets/buttons/get-demo-app.png" alt="Get the Windows demo app on the download page / 配布ページからデモアプリを入手" width="260"></a>
   <a href="https://note.com/happy_duck780/n/n8a38199a75db"><img src="assets/buttons/read-note.png" alt="Read the note introduction / noteで紹介記事を読む" width="260"></a>
 </p>
@@ -14,11 +14,11 @@ Drop a .clip file on Windows to extract editable SVG paths from its stored vecto
 
 **Experimental beta.** This may help when you receive a .clip file on a Windows computer without Clip Studio Paint. Converter tests cover three line-art samples. / **習作・ベータ版です。** クリスタのないWindows PCで .clip を受け取ったとき、中身の確認や別アプリでの作業に使えるかもしれません。変換は線画３原稿で検証しました。
 
-[v0.1.1 release / v0.1.1 公開版](https://github.com/FURUYAN1234/clip-drop/releases/tag/v0.1.1) · [Git tags / タグ一覧](https://github.com/FURUYAN1234/clip-drop/tags)
+[v0.1.1 release notes / v0.1.1 更新履歴](https://github.com/FURUYAN1234/clip-drop/releases/tag/v0.1.1) · [Git tags / タグ一覧](https://github.com/FURUYAN1234/clip-drop/tags)
 
 ## Get started / 使い方
 
-1. Download and extract the [Windows x64 release ZIP](https://github.com/FURUYAN1234/clip-drop/releases/download/v0.1.1/CLIP-Drop-v0.1.1-win-x64.zip). / [Windows x64用配布ZIP](https://github.com/FURUYAN1234/clip-drop/releases/download/v0.1.1/CLIP-Drop-v0.1.1-win-x64.zip)をダウンロードして、すべて展開します。
+1. Download and extract the [source ZIP / ソースZIP](https://github.com/FURUYAN1234/clip-drop/archive/refs/heads/main.zip). In the extracted folder, open `releases/CLIP-Drop-v0.1.1-win-x64.zip` and extract its entire contents into a new folder. / ソースZIPを取得して展開します。展開先の `releases/CLIP-Drop-v0.1.1-win-x64.zip` を開き、中身を新しいフォルダーへすべて展開します。
 2. Run **CLIP Drop.exe** and drop one or more .clip files in the window. You can also use the file picker. / **CLIP Drop.exe** を起動し、.clipを枠へドロップします。ファイル選択にも対応しています。
 3. Open the result folder next to the original. The app adds a number when the output name already exists. / 元原稿の隣にできる結果フォルダーを開きます。同名の結果がある場合は連番を付けます。
 
@@ -128,3 +128,5 @@ The CLIP vector layout follows the documented [clipfile-rs](https://github.com/A
 [Suite overview / アプリ・ワークフロー総合案内](https://note.com/happy_duck780/n/nbdf826604ce7)
 
 [Three .clip samples / 検証用原稿３件ZIP](https://github.com/FURUYAN1234/clip-drop/releases/download/v0.1.0/CLIP-Drop-v0.1.0-samples.zip)
+
+[GitHub repository / GitHubリポジトリ](https://github.com/FURUYAN1234/clip-drop)
