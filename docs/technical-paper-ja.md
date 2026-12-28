@@ -43,3 +43,9 @@ PSD はラスター層を画像として保存し、ベクター層はレンダ�
 - [clipfile-rs](https://github.com/Aodaruma/clipfile-rs)
 - [ClipParse](https://github.com/wamsoft/clipparse)・[PsdParse](https://github.com/wamsoft/psdparse)
 - [VTracer](https://github.com/visioncortex/vtracer)・[resvg](https://github.com/linebender/resvg)
+
+## v0.1.2 の起動処理
+
+最初に v0.1.2 のフォルダーを丸ごと展開します。一番上の CLIP Drop.exe から起動すると、変換を始めながら GitHub で新版を確認します。ベータ版も対象です。配布ZIPと展開したファイルの SHA-256 を照合し、次回の起動から新版を使います。原稿は送信しません。旧版も残ります。更新を止めたいときは起動ファイルの隣に空の disable-auto-update.txt を作ります。再開時はこのファイルを取り除いてください。
+
+起動ファイルは active-version.txt が示す変換プログラムに原稿のパスを渡します。取得先とファイル名を照合し、展開経路や容量に問題がある場合は切り替えません。ファイル一覧を検査し、旧版と別のフォルダーに配置してから版を指すファイルを置換します。変換処理のアルゴリズムは従来と同じです。

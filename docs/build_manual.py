@@ -64,7 +64,7 @@ def header(pdf, title, page):
     pdf.setFont('BIZ', 9)
     pdf.setFillColor(SUBTLE)
     pdf.drawString(MARGIN, 31, f'CLIP Drop v{VERSION}   /   Windows x64')
-    pdf.drawRightString(PAGE_W - MARGIN, 31, f'{page} / 2')
+    pdf.drawRightString(PAGE_W - MARGIN, 31, f'{page} / 3')
     return PAGE_H - 110
 
 
@@ -82,7 +82,7 @@ def render():
     y = section(pdf, '3  結果フォルダーを開く',
                 '完了したら「結果フォルダーを開く」を押します。元の原稿と同じ場所に「ファイル名 - 変換結果」フォルダーができます。同名のフォルダーがあれば連番が付き、前の結果は残ります。複数の変換では最後に成功したフォルダーが開きます。', y)
     y = section(pdf, '検証原稿で試す',
-                '配布ZIP内の samples に、vector.clip、raster.clip、mixed.clip が入っています。混在原稿で試すなら mixed.clip をドロップしてください。結果フォルダーには変換メモも入ります。', y)
+                '配布ZIP内の app-0.1.2 の samples に、vector.clip、raster.clip、mixed.clip が入っています。混在原稿で試すなら mixed.clip をドロップしてください。結果フォルダーには変換メモも入ります。', y)
     y = section(pdf, 'ファイルを入れても変換できないとき',
                 '「エラーの詳細」を開き、対象ファイルと理由を確認します。原稿の場所に保存できない場合は、書き込み可能な場所へ原稿のコピーを置いて試してください。画面上部の「マニュアル取得」からこのPDFを開けます。', y)
     pdf.showPage()
@@ -105,6 +105,12 @@ def render():
     pdf.setFillColor(PANEL)
     pdf.roundRect(MARGIN, y - 56, WIDTH, 56, 6, stroke=0, fill=1)
     paragraph(pdf, '対応範囲はWindows x64、2,400万画素、250レイヤーまでの静止画です。クリスタ固有のブラシ、調整レイヤー、文字やマスクなどの再現には差が出ます。元の .clip は保管してください。', y - 9, SMALL, 12)
+    pdf.showPage()
+    y = header(pdf, '起動時に最新版を確認する', 3)
+    y = section(pdf, '最初の一度だけ', '自動更新に対応した版を展開し、一番上の CLIP Drop.exe を使います。古いショートカットはこのファイルに合わせます。app-版番号 の中から直接起動すると更新を確認しません。', y)
+    y = section(pdf, '次の起動で切り替わります', '起動すると変換画面が開き、同時にGitHubでベータ版を含む新版を探します。原稿は送りません。ダウンロードと照合が終わった後、次に開くときから新版を使います。旧版は同じ場所に残ります。', y)
+    y = section(pdf, '通信できないとき', 'そのまま今の版で変換できます。書き込み可能な場所に本体を置き、空き容量を確認してください。確認結果は %LOCALAPPDATA%\\CLIPDrop\\startup-update.txt に記録します。', y)
+    y = section(pdf, '自動更新の停止と再開', '起動ファイルの隣に空の disable-auto-update.txt を作成すると確認を停止します。再開するにはこのファイルを取り除きます。', y)
     pdf.save()
 
 

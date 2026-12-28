@@ -43,3 +43,9 @@ These measurements describe three line-art fixtures. Compatibility is limited fo
 - [clipfile-rs](https://github.com/Aodaruma/clipfile-rs)
 - [ClipParse](https://github.com/wamsoft/clipparse) and [PsdParse](https://github.com/wamsoft/psdparse)
 - [VTracer](https://github.com/visioncortex/vtracer) and [resvg](https://github.com/linebender/resvg)
+
+## Startup in v0.1.2
+
+Extract the entire v0.1.2 package once. Start the top-level CLIP Drop.exe. It checks GitHub for newer releases, including beta builds, while the converter runs. It verifies the archive and payload hashes and switches versions on the next launch. Your drawings stay local. Previous versions remain on disk. Create an empty disable-auto-update.txt beside the launcher to opt out, and remove it to resume.
+
+The launcher forwards arguments to the converter selected by active-version.txt. It checks the repository and asset name, limits expansion, verifies each manifest entry and stages the payload beside the existing version before replacing the version pointer. The conversion algorithm is unchanged.
