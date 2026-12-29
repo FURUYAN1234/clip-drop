@@ -136,3 +136,10 @@ The CLIP vector layout follows the documented [clipfile-rs](https://github.com/A
 [Three .clip samples / 検証用原稿３件ZIP](https://github.com/FURUYAN1234/clip-drop/releases/download/v0.1.0/CLIP-Drop-v0.1.0-samples.zip)
 
 [GitHub repository / GitHubリポジトリ](https://github.com/FURUYAN1234/clip-drop)
+
+
+### FURU Terminal Tidy / Windowsの補助窓を整理
+
+Keep quiet helper consoles in the notification area while jobs continue. / 実行中の処理を止めずに、静かな補助窓を通知領域に収納できます。
+
+[GitHub](https://github.com/FURUYAN1234/furu-terminal-tidy) · [Guide and experiment / 使い方と実験](https://note.com/happy_duck780/n/n77bd4ec04e70)
