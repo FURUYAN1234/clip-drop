@@ -30,7 +30,7 @@
       <p>中央はOpenAIで補完した背景、右はSVGの吹き出しを１個動かした例です。描き足した絵と読み取った台詞は原稿に合わせて直してください。</p>
       <ol>
         <li>ZIPをすべて展開し、一番上のCLIP Drop.exeを起動します。バッチは不要です。</li>
-        <li>初回に開く窓へOpenAIのキーを入れます。必要なモデルが確認できると窓が閉じます。接続するまで変換は使えません。</li>
+        <li>起動のたびに開く窓へOpenAIのキーを入れます。必要なモデルが確認できると窓が閉じます。接続するまで変換は使えません。</li>
         <li>保存形式を選び、PNG、JPEG、TIFF、GIF、WebP、BMP、AVIF、HEIC／HEIF、PSDなどをドロップします。</li>
         <li>原稿と同じ場所にできた変換結果フォルダーを開きます。</li>
       </ol>
@@ -40,10 +40,10 @@
       <h2>MCPで画像を変換する</h2>
       <p>画面を起動してOpenAIに接続したあと、「MCP接続」を押します。stdioの command は node、args は展開先の mcp/server.mjs と --folder、専用フォルダーの絶対パスです。５分以内に同じAIから clip_drop_status を呼び、接続を確認します。clip_drop_convert にはフォルダー直下の画像ファイル名と formats を渡します。アプリで送信を許可すると変換が始まり、終わったら status で結果を見ます。「MCP切断」で解除します。キーはMCPに渡しません。</p>
       <h2>ペン線を直す。黒ベタを残す。</h2>
-      <img src="assets/strokes.png" loading="lazy" alt="領域Aの黒画素IoUが固定幅46.50％から可変幅55.36％へ改善">
-      <p>同じ漫画の３か所で、ペン線の太さを変えると、固定幅に比べて黒画素の重なりが7.364～8.860ポイント増えました。輪郭パスの一致は二値化した黒画素に限ります。<a href="https://github.com/FURUYAN1234/clip-drop/blob/main/docs/technical-paper-ja.md">測定条件と限界</a></p>
+      <img src="assets/strokes.png" loading="lazy" alt="領域Aの黒画素IoUが固定幅46.495％から可変幅55.355％へ改善">
+      <p>同じ漫画の３か所で、ペン線の太さを変えると、固定幅に比べて黒画素の重なりが7.363～8.859ポイント増えました。輪郭パスの一致は二値化した黒画素に限ります。<a href="https://github.com/FURUYAN1234/clip-drop/blob/main/docs/technical-paper-ja.md">測定条件と限界</a></p>
       <h2>起動時の自動更新</h2>
-      <p>最上位のEXEがGitHubで正式版を確認。配布ZIPと内部ファイルのSHA-256を検査し、次回起動から切り替えます。「更新を確認」では新しい正式版を探し、任意で適用できます。旧版は残ります。ベータ版の起動用EXEをお使いの方は今回のZIPを別の場所に展開してください。</p>
+      <p>最上位のEXEがGitHubで正式版を確認。配布ZIPと内部ファイルのSHA-256を検査し、次回起動から切り替えます。「更新を確認」では新しい正式版を探し、任意で適用できます。</p>
       <h2>既存の.clipを受け取ったとき</h2>
       <p>OpenAIに接続したあと、クリスタの入っていないPCでも、.clipをドロップすればこのPCでSVG・PSD・PNGに変換できます。原稿は送信しません。ベクターレイヤーからは中心線を、ラスターレイヤーからは輪郭を取り出します。PSDでは対応する元のレイヤーを別々に保存します。ブラシの質感や可変線幅はPNGで照合できます。</p>
       <p>IllustratorではSVGを読み込めます。</p>
@@ -51,7 +51,8 @@
     <section aria-labelledby="test">
       <h2 id="test">線画原稿での検証</h2>
       <img src="assets/comparison.png" loading="lazy" alt="クリスタの原稿、書き出したSVG、Photoshop用のPSDを並べた検証画像">
-      <p><a href="https://youtu.be/R_xONDHl3Jo">従来の.clip変換を見る</a> · <a href="https://github.com/FURUYAN1234/clip-drop/releases/download/v0.1.0/CLIP-Drop-v0.1.0-samples.zip">検証原稿３点のZIP</a> · <a href="https://note.com/happy_duck780/n/n8a38199a75db">紹介記事と変換の仕組み</a></p>
+      <p>検証原稿３点はWindows版の app-1.0.0/samples に同梱しています。</p>
+      <p><a href="https://youtu.be/eiG-JdE_9UU">吹き出しの分離とペン線のベクター変換を動画で見る</a> · <a href="https://note.com/happy_duck780/n/n8a38199a75db">紹介記事と変換の仕組み</a></p>
     </section>
   </main>
   <footer><a href="https://github.com/FURUYAN1234/clip-drop">ソースコードと関連アプリ</a></footer>
