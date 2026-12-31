@@ -1,0 +1,119 @@
+[
+  {
+    "size": [
+      410,
+      564
+    ],
+    "strokes": 889,
+    "dark_pixels": 39118,
+    "fixed_width": 2.513853,
+    "fixed": {
+      "recall": 0.64896,
+      "precision": 0.62119,
+      "iou": 0.46495,
+      "p95_distance": 10.0,
+      "extra": 15481,
+      "missed": 13732
+    },
+    "fitted": {
+      "recall": 0.76586,
+      "precision": 0.6663,
+      "iou": 0.55355,
+      "p95_distance": 10.0,
+      "extra": 15004,
+      "missed": 9159
+    },
+    "outline": {
+      "recall": 1.0,
+      "precision": 1.0,
+      "iou": 1.0,
+      "p95_distance": 0.0,
+      "extra": 0,
+      "missed": 0
+    },
+    "box": [
+      298,
+      210,
+      708,
+      774
+    ]
+  },
+  {
+    "size": [
+      530,
+      440
+    ],
+    "strokes": 1273,
+    "dark_pixels": 63646,
+    "fixed_width": 2.525389,
+    "fixed": {
+      "recall": 0.48701,
+      "precision": 0.61671,
+      "iou": 0.37385,
+      "p95_distance": 18.028,
+      "extra": 19264,
+      "missed": 32650
+    },
+    "fitted": {
+      "recall": 0.58073,
+      "precision": 0.66106,
+      "iou": 0.44749,
+      "p95_distance": 18.111,
+      "extra": 18951,
+      "missed": 26685
+    },
+    "outline": {
+      "recall": 1.0,
+      "precision": 1.0,
+      "iou": 1.0,
+      "p95_distance": 0.0,
+      "extra": 0,
+      "missed": 0
+    },
+    "box": [
+      1270,
+      1150,
+      1800,
+      1590
+    ]
+  },
+  {
+    "size": [
+      405,
+      240
+    ],
+    "strokes": 445,
+    "dark_pixels": 20254,
+    "fixed_width": 2.525791,
+    "fixed": {
+      "recall": 0.60121,
+      "precision": 0.63771,
+      "iou": 0.44815,
+      "p95_distance": 10.63,
+      "extra": 6918,
+      "missed": 8077
+    },
+    "fitted": {
+      "recall": 0.71996,
+      "precision": 0.67409,
+      "iou": 0.53406,
+      "p95_distance": 10.44,
+      "extra": 7050,
+      "missed": 5672
+    },
+    "outline": {
+      "recall": 1.0,
+      "precision": 1.0,
+      "iou": 1.0,
+      "p95_distance": 0.0,
+      "extra": 0,
+      "missed": 0
+    },
+    "box": [
+      175,
+      1400,
+      580,
+      1640
+    ]
+  }
+]

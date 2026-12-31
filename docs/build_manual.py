@@ -57,14 +57,14 @@ def header(pdf, title, page):
     pdf.setFillColor(ACCENT)
     pdf.rect(0, PAGE_H - 6, PAGE_W, 6, stroke=0, fill=1)
     pdf.setFont('BIZBold', 10)
-    pdf.drawString(MARGIN, PAGE_H - 49, 'CLIP Drop   /   習作・ベータ版')
+    pdf.drawString(MARGIN, PAGE_H - 49, 'CLIP Drop   /   操作・API導入マニュアル')
     pdf.setFont('BIZBold', 26)
     pdf.setFillColor(INK)
     pdf.drawString(MARGIN, PAGE_H - 86, title)
     pdf.setFont('BIZ', 9)
     pdf.setFillColor(SUBTLE)
     pdf.drawString(MARGIN, 31, f'CLIP Drop v{VERSION}   /   Windows x64')
-    pdf.drawRightString(PAGE_W - MARGIN, 31, f'{page} / 3')
+    pdf.drawRightString(PAGE_W - MARGIN, 31, f'{page} / 11')
     return PAGE_H - 110
 
 
@@ -73,8 +73,75 @@ def render():
     pdf = canvas.Canvas(str(target), pagesize=A4, invariant=True)
     pdf.setTitle(f'CLIP Drop v{VERSION} 操作マニュアル')
     pdf.setAuthor('FURU')
-    y = header(pdf, 'CLIP Drop 操作マニュアル', 1)
-    y = paragraph(pdf, 'クリスタが入っていないWindows PCで .clip を受け取ったときに使えるかもしれない変換ツールです。元データは残し、SVG・PSD・PNGと変換メモを読み書き可能な別フォルダーに保存します。', y) - 23
+    def picture(name, top, width):
+        fig=ImageReader(str(ROOT/'assets'/name))
+        w,h=fig.getSize()
+        height=h*width/w
+        pdf.drawImage(fig,(PAGE_W-width)/2,top-height,width=width,height=height,mask='auto')
+        return top-height-20
+    def link(label,url,top):
+        pdf.setFillColor(ACCENT)
+        pdf.setFont('BIZBold',10)
+        pdf.drawString(MARGIN,top-11,label)
+        pdf.linkURL(url,(MARGIN,top-16,MARGIN+WIDTH,top+3),relative=0,thickness=0)
+        return top-34
+    y=header(pdf,'一枚の漫画から吹き出しを動かす',1)
+    y=paragraph(pdf,'PNGやスキャン画像しか残っていないときも、吹き出しを絵から分けて、位置や台詞を直せます。まずは元原稿を残したまま、１ページで仕上がりを確かめてください。',y)-19
+    y=picture('balloons.png',y,WIDTH)
+    y=section(pdf,'左から順に見てください','左は統合済みの漫画です。中央は吹き出しを隠し、その下に窓や髪を推定して描き足した絵です。右では書き出したSVGの吹き出しを一つ左へ動かしました。隠れていた部分は推定なので、拡大して描き直しが必要な箇所を確かめます。',y)
+    y=section(pdf,'どのページを読む？','初めての変換は２ページ、吹き出しの編集は３ページ、OpenAIの準備と接続は４～５ページです。６～７ページは変換の仕組みと実測結果、８～９ページは従来の.clip入力、10ページは更新方法、11ページはクリスタの実画面です。',y)
+    y=link('公式配布ページを開く  ／  Windows 64ビット','https://furuyan1234.github.io/clip-drop/',y)
+    pdf.showPage()
+    y=header(pdf,'保存形式を選んでドロップ',2)
+    y=picture('app-screen.png',y,338)
+    y=section(pdf,'１　すべて展開してから起動','Windows版ZIPを右クリックし「すべて展開」。一番上の CLIP Drop.exe を開きます。初期設定はPSDとCLIPです。TIFFとSVGも同時に選べます。',y)
+    y=section(pdf,'２　原稿を枠の中に入れる','まずはAIオフで試せます。PNG、JPEG、TIFF、GIF、WebP、BMP、AVIF、HEIC／HEIF、PSDの合成画像が対象です。アニメは先頭、複数ページTIFFは全ページ。複数ファイルも順に処理します。',y)
+    y=section(pdf,'３　結果フォルダーを開く','原稿の隣の「原稿名 - CLIP Drop」に保存。再実行では連番を付けます。report.json に吹き出し数・仮文字数・寸法を記録します。ボタンで最後の成功先が開きます。',y)
+    pdf.showPage()
+    y=header(pdf,'台詞を打ち直すときの順番',3)
+    for t,d in [
+      ('最初は元の字形が見えます','元の見た目を残すため、印刷された字形を表示して、編集用文字を非表示にしています。文字を直すときは片方を隠して、もう片方を表示します。二重に見えたら両方が表示されていないか確かめます。'),
+      ('PSD  ／  Photoshopの文字レイヤー','「フキダシ（ベクター）」で対象の番号を開きます。「印刷字形」を隠し「編集用台詞（文字）」を表示。文字ツールで打ち直します。位置の変更はフキダシのグループごと行います。フォント置換や文字送り、縦書きの句読点を確認してください。'),
+      ('CLIP  ／  同じ番号の層を使う','「台詞 n｜元の字形（ベクター）」を隠し「台詞 n｜編集用文字」を表示します。動かすときは「フキダシ n｜形」と同じ番号の台詞をまとめて選びます。ペン線は原寸の絵を隠し、編集用の下絵とペン線を表示して使います。'),
+      ('SVG  ／  パスと文字','フキダシの中にある「台詞」で印刷字形と編集用テキストを切り替えます。絵は原寸画像と非表示のベクターを持ちます。黒ベタを含む輪郭とペン線は別々に表示できます。読み込み先によってグループや縦書きの扱いが違います。'),
+      ('TIFF  ／  統合原稿の控え','入力を向き補正した原寸の８ビット画像です。16ビットグレーは階調を換算。12ビットなど特殊なTIFFは先に８ビットへ変換します。TIFFだけならAIをオンにしてもAPIは使いません。原本の色空間、レイヤー、メタデータまで保存する用途には原本を保管してください。'),
+      ('仮文字と動作確認の範囲','ローカルで検出した台詞には「要確認」が入ります。AIも誤読します。Photoshop 2026で文字レイヤー14件と１件の書き換え、CLIP STUDIO PAINT EX 4.1.4で原稿の表示を確認しました。')]:
+        y=section(pdf,t,d,y)
+    pdf.showPage()
+    y=header(pdf,'OpenAI APIを準備する',4)
+    y=section(pdf,'１　送信してよい原稿か確認','AI解析を使うと、候補部分の一覧画像と、背景補完時には縮小したページ全体とマスクが外部に送信されます。未公開原稿や預かり原稿は許可と契約を確認してください。送信を避けるときはAI解析をオフにします。',y)
+    y=section(pdf,'２　請求先と利用状況を確認','OpenAI Platformにログインし、対象の組織とプロジェクトを選びます。ChatGPTの契約とAPI利用料は別です。請求設定、残高、利用枠、通知を確認します。予算通知だけで利用が止まるとは限りません。',y)
+    y=link('OpenAI Platform  ／  APIの請求先と残高','https://platform.openai.com/settings/organization/billing/overview',y)
+    y=section(pdf,'３　専用のキーを作成','API Keysで「Create new secret key」を選び、用途を識別できる名前を付けます。モデル一覧の読み取り、Responsesと画像編集の実行、次ページの両モデルの利用が必要です。キーはパスワード管理アプリ等に保管します。メールやSNS、質問欄、画面写真に載せないでください。',y)
+    y=link('OpenAI Platform  ／  API Keys','https://platform.openai.com/api-keys',y)
+    y=section(pdf,'４　少ない枚数で料金を確認','候補を12個ずつまとめて判定し、吹き出しがあれば原則１ページにつき背景補完を１回行います。原稿の構成で料金は変わります。１枚で使用量を確認してから、複数ページを投入してください。',y)
+    y=link('使用量を開く  ／  Usage','https://platform.openai.com/usage',y)
+    y=link('最新の料金表を開く  ／  OpenAI API pricing','https://developers.openai.com/api/docs/pricing',y)
+    pdf.showPage()
+    y=header(pdf,'共通の入力欄にキーを貼る',5)
+    y=picture('api.png',y,312)
+    y=section(pdf,'「AI解析を使う」をオンにする','「APIキー設定…」でも開けます。キーを貼ると接続先を自動判定します。必要なモデルを一覧で確認できると、この窓だけが閉じます。接続先とAI解析のチェックを確認してから、原稿をドロップします。',y)
+    y=section(pdf,'正式対応はOpenAI','台詞の判定は gpt-6-luna、背景の補完は gpt-image-2.6-sunburst。モデル一覧の確認と実際の生成には別々の権限が必要です。Geminiは検証用です。今回の環境では一覧を取得でき、生成は検証アプリの送信制限で未評価です。',y)
+    y=section(pdf,'接続を解除する','キーはアプリ内のメモリでだけ使います。AIオフまたは「解除」で待機中のAI処理と以後の送信を止めます。すでに送信したリクエストは取り消せません。別の接続先への自動切替や、有料処理の自動再送はしません。',y)
+    y=section(pdf,'窓が閉じない・変換が止まる','401はキー、403は権限、429は残高や利用上限を確認します。途中で止まったTIFFは完了分を残します。判定済みの台詞は救出フォルダーも確認します。エラーの詳細と利用状況を確認し、未完了のページだけを別画像にして再試行します。',y)
+    pdf.showPage()
+    y=header(pdf,'吹き出しを絵から分ける仕組み',6)
+    y=picture('steps.png',y,WIDTH)
+    y=section(pdf,'白い領域の中から文字らしい並びを探す','STEP4の検出器で、明るさの違う候補や小さな切れ目を補った候補を照合します。細いつなぎ目の両側に十分な広さと印字があれば、内側をいったん縮めて二つの起点を見つけ、元の面積へ広げ直します。',y)
+    y=section(pdf,'吹き出しの外を保護','形・しっぽ・印刷字形を抽出します。AIの背景は選んだマスクの内側だけに合成し、外側は処理用原稿と画素照合します。ローカルでは周囲の色を使います。コマ枠は原画に残り、独立したコマ枠フォルダーにはなりません。',y)
+    y=section(pdf,'うまくいかない原稿','文字が極端に少ないもの、縁が開いたもの、黒地に白文字、枠や人物と重なる絵、低解像度、網点の多い原稿は、見落としや輪郭への巻き込みがあります。未検出の場合は該当箇所が絵に残ります。',y)
+    y=section(pdf,'大判の扱い','最大512MiB、長辺16,384px、１億500万画素、TIFFは100ページ。レイヤー出力は3,200万画素、CLIPを含むときは1,600万画素・長辺8,192px以内へ縮小。CLIPは吹き出し32個まで。超えた場合はページを分割します。',y)
+    pdf.showPage()
+    y=header(pdf,'ベクターの線を実測する',7)
+    y=picture('strokes.png',y,WIDTH)
+    y=section(pdf,'同じ中心線で、太さだけを比較','１枚の原稿の３領域で、中心線と濃さを共通にし、固定幅と、線に沿って太さを変えた線を描き戻しました。原寸で輝度128未満を黒とし、共通する黒画素数を、どちらかが黒の画素数で割ります。これがIoUです。',y)
+    y=section(pdf,'黒画素の一致度  ／  固定幅 → 可変幅','Ａ　46.495％ → 55.355％　　　Ｂ　37.385％ → 44.749％　　　Ｃ　44.815％ → 53.406％。改善は7.364～8.860ポイント。輪郭専用パスでは同じ条件の二値マスクが３領域とも一致しました。',y)
+    y=section(pdf,'使い分け','太線や黒ベタの見た目を保つなら輪郭、線を一本ずつ手直しするならペン線。網点や色、見た目の評価は別です。この原稿内の比較から、他製品との順位や全原稿での精度は判断できません。',y)
+    y=link('測定範囲・再現方法と検証結果を読む','https://github.com/FURUYAN1234/clip-drop/blob/main/docs/technical-paper-ja.md',y)
+    pdf.showPage()
+
+    y = header(pdf, '従来の.clip原稿を受け取ったら', 8)
+    y = paragraph(pdf, 'クリスタが入っていないWindows PCで .clip を受け取ったとき、従来のオフライン変換が使えます。元データは残し、SVG・PSD・PNGと変換メモを読み書き可能な別フォルダーに保存します。', y) - 23
     y = section(pdf, '1  ZIPを展開する',
                 'Windows 64ビット用の配布ZIPを保存し、右クリックから「すべて展開」を選びます。展開したCLIP Dropフォルダー内の「CLIP Drop.exe」を開きます。ZIPの中から直接実行せず、同梱の部品を同じフォルダーに置いてください。', y)
     y = section(pdf, '2  原稿をドロップする',
@@ -82,12 +149,12 @@ def render():
     y = section(pdf, '3  結果フォルダーを開く',
                 '完了したら「結果フォルダーを開く」を押します。元の原稿と同じ場所に「ファイル名 - 変換結果」フォルダーができます。同名のフォルダーがあれば連番が付き、前の結果は残ります。複数の変換では最後に成功したフォルダーが開きます。', y)
     y = section(pdf, '検証原稿で試す',
-                '配布ZIP内の app-0.1.2 の samples に、vector.clip、raster.clip、mixed.clip が入っています。混在原稿で試すなら mixed.clip をドロップしてください。結果フォルダーには変換メモも入ります。', y)
+                '配布ZIP内の app-0.1.3 の samples に、vector.clip、raster.clip、mixed.clip が入っています。混在原稿で試すなら mixed.clip をドロップしてください。結果フォルダーには変換メモも入ります。', y)
     y = section(pdf, 'ファイルを入れても変換できないとき',
                 '「エラーの詳細」を開き、対象ファイルと理由を確認します。原稿の場所に保存できない場合は、書き込み可能な場所へ原稿のコピーを置いて試してください。画面上部の「マニュアル取得」からこのPDFを開けます。', y)
     pdf.showPage()
 
-    y = header(pdf, '出力を確認する', 2)
+    y = header(pdf, ' .clipからの出力を確認する', 9)
     y = section(pdf, 'SVG  編集できる線と輪郭',
                 'ベクターレイヤーに保存された線から中心線のパスを作ります。ラスター層は画素の輪郭をトレースします。両方を含む原稿では同じSVGに収めます。Illustratorで .ai が必要な場合は、SVGを開いて「別名で保存」からAdobe Illustrator（.ai）を選びます。', y)
     y = section(pdf, 'PSD  レイヤーを分けて保存',
@@ -106,11 +173,16 @@ def render():
     pdf.roundRect(MARGIN, y - 56, WIDTH, 56, 6, stroke=0, fill=1)
     paragraph(pdf, '対応範囲はWindows x64、2,400万画素、250レイヤーまでの静止画です。クリスタ固有のブラシ、調整レイヤー、文字やマスクなどの再現には差が出ます。元の .clip は保管してください。', y - 9, SMALL, 12)
     pdf.showPage()
-    y = header(pdf, '起動時に最新版を確認する', 3)
+    y = header(pdf, '起動時に最新版を確認する', 10)
     y = section(pdf, '最初の一度だけ', '自動更新に対応した版を展開し、一番上の CLIP Drop.exe を使います。古いショートカットはこのファイルに合わせます。app-版番号 の中から直接起動すると更新を確認しません。', y)
-    y = section(pdf, '次の起動で切り替わります', '起動すると変換画面が開き、同時にGitHubでベータ版を含む新版を探します。原稿は送りません。ダウンロードと照合が終わった後、次に開くときから新版を使います。旧版は同じ場所に残ります。', y)
+    y = section(pdf, '次の起動で切り替わります', '起動すると変換画面が開き、同時にGitHubで正式版の更新を探します。原稿は送りません。ダウンロードと照合が終わった後、次に開くときから新版を使います。旧版は同じ場所に残ります。', y)
     y = section(pdf, '通信できないとき', 'そのまま今の版で変換できます。書き込み可能な場所に本体を置き、空き容量を確認してください。確認結果は %LOCALAPPDATA%\\CLIPDrop\\startup-update.txt に記録します。', y)
     y = section(pdf, '自動更新の停止と再開', '起動ファイルの隣に空の disable-auto-update.txt を作成すると確認を停止します。再開するにはこのファイルを取り除きます。', y)
+    y = section(pdf,'ベータ版からの移行','v0.1.2の起動用ファイルはベータ版も確認します。正式版だけを確認するには今回のZIPを別フォルダーへすべて展開し、上の階層にある新しい起動用ファイルを使ってください。',y)
+    pdf.showPage()
+    y=header(pdf,'クリスタで開いた分離原稿',11)
+    y=picture('clip-studio.png',y,WIDTH)
+    y=section(pdf,'右側のレイヤー欄を見てください','2240×3168pxの１枚絵から書き出したCLIPを、CLIP STUDIO PAINT EX 4.1.4で開いた画面です。14個の吹き出しのうち、右下の２個にも別々の台詞が入っています。元の字形を隠し、同じ番号の編集用文字を表示して校正します。',y)
     pdf.save()
 
 

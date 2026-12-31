@@ -14,7 +14,7 @@ def wrap(source, target):
             '/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll',
             '/r:System.Web.Extensions.dll','/r:System.Windows.Forms.dll','/out:'+str(launcher),
             Path(__file__).with_name('StartupUpdate.cs')],check=True)
-        with zipfile.ZipFile(source) as original, zipfile.ZipFile(target,'x',compression=zipfile.ZIP_DEFLATED) as out:
+        with zipfile.ZipFile(source) as original, zipfile.ZipFile(target,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as out:
             out.write(launcher,'CLIP Drop/CLIP Drop.exe')
             out.writestr('CLIP Drop/active-version.txt',version)
             out.writestr('CLIP Drop/README-Update.txt',

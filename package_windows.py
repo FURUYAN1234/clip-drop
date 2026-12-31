@@ -15,7 +15,8 @@ def digest(content):
 
 
 def runtime_licenses():
-    libs = ('clipparse', 'psdparse', 'resvg-py', 'tkinterdnd2', 'vtracer', 'Pillow', 'PyInstaller')
+    libs = ('clipparse', 'psdparse', 'tkinterdnd2', 'vtracer', 'Pillow', 'PyInstaller', 'numpy', 'scipy', 'scikit-image', 'pi-heif',
+            'networkx','imageio','tifffile','packaging','lazy-loader')
     for library in libs:
         package = distribution(library)
         matches = [
@@ -28,6 +29,12 @@ def runtime_licenses():
         for file in matches:
             yield f'licenses/{library}/{file.name}', file.locate().read_bytes()
 
+    root = Path(__file__).resolve().parent
+    for f in (root/'licenses').rglob('*'):
+        if f.is_file():
+            yield f.relative_to(root).as_posix(), f.read_bytes()
+    for name in ('NAZORI-LICENSE','clipvec/LICENSE','clipvec/UPSTREAM.md'):
+        yield 'licenses/step4/'+name, (root/'step4'/name).read_bytes()
     runtime = Path(base_prefix)
     yield 'licenses/Python/LICENSE.txt', (runtime / 'LICENSE.txt').read_bytes()
     terms = sorted((runtime / 'tcl').glob('*/license.terms'))
@@ -53,7 +60,7 @@ def build_zip(app, archive, readme):
     with ZipFile(archive, 'w') as output:
         for name, content in sorted(entries.items()):
             member = ZipInfo(f'CLIP Drop/{name}', date_time=(1980, 1, 1, 0, 0, 0))
-            output.writestr(member, content, compress_type=ZIP_DEFLATED, compresslevel=6)
+            output.writestr(member, content, compress_type=ZIP_DEFLATED, compresslevel=9)
 
 
 def verify_zip(archive):

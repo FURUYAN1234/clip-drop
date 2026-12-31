@@ -1,4 +1,40 @@
-# Layer-wise CLIP conversion and a line-art evaluation
+# Separating flattened manga and measuring two vector representations
+
+CLIP Drop v0.1.3 · Stable release · December 31, 2026
+
+## Method
+
+A Windows port of [STEP4](https://github.com/FURUYAN1234/nano-banana-pro/tree/eb5c26fe) separates artwork, balloon bodies, printed lettering and hidden editable text. TIFF preserves a flat, orientation-corrected 8-bit page at source dimensions. SVG, PSD and CLIP use a working image capped at 32 MP or 16 MP if CLIP is selected. The existing .clip input path is documented below.
+
+Transparent areas are composited over white for analysis. Connected components across luminance thresholds and a gap-closing pass identify candidates. Erosion isolates seeds on either side of a narrow neck. Flood filling restores the original interiors. Local classification examines mark dimensions, density and position. OpenAI receives sheets of up to 12 crops. The model returns IDs, text and direction while geometry remains local. The mask limits compositing of generated background pixels. Unmasked pixels are checked against the working image.
+
+The OpenAI models are gpt-6-luna and gpt-image-2.6-sunburst. The verification relay permitted Gemini model listing only. Its generation quality was not evaluated. [API setup and data flow](api-setup-en.md)
+
+## Measurements
+
+On a [2240 by 3168 page](https://github.com/FURUYAN1234/nano-banana-pro/blob/eb5c26fe/docs/assets/furu-manga-production/page-1.png), the converter separated 14 balloons including two touching ones. Readback found 14 editable type layers in each of PSD and CLIP. One type layer was edited in Photoshop 2026 and the page was displayed in CLIP STUDIO PAINT EX 4.1.4. This single page is not a population estimate. Old color printing, small lettering, signs and overlaps can lead to missed or extra regions. Check transcription, reconstructed background and rim artifacts.
+
+Local selection returned 14 regions at each of six heights (1200, 1600, 2000, 2600, 3168 and 4600 pixels). On the full-size scans of [Krazy Kat](https://commons.wikimedia.org/wiki/File:Krazy_Kat_1916-07-09.jpg) and [Little Nemo](https://commons.wikimedia.org/wiki/File:Little_Nemo_1905-10-15.jpg), local selection retained 1 of 24 and 3 of 32 candidates. Small balloons were missed. Selection counts are not accuracy scores.
+
+![Original image, estimated background and moved SVG balloon](../assets/balloons.png)
+
+Three crops compare constant median width against locally fitted widths with the same extracted centerlines and opacity. Rasterize at original size. Threshold luminance below 128, then divide the intersection of dark pixels by their union.
+
+|Crop|Fixed width|Fitted|Outline only|
+|---|---:|---:|---:|
+|A|46.495%|55.355%|100%|
+|B|37.385%|44.749%|100%|
+|C|44.815%|53.406%|100%|
+
+The fitted strokes gained 7.364 to 8.860 percentage points of IoU. On crop B, the 95th percentile distance from a dark source pixel to the nearest predicted dark pixel rose from 18.028 to 18.111 pixels. Pen strokes can miss large fills. The separate outline path matched the three binary masks. These data do not measure color, screentone fidelity, smoothness or competitive rankings.
+
+![Source, fixed, fitted and outline images for crop A](../assets/strokes.png)
+
+Run python scripts/measure_ink.py page-1.png build/ink from the repository root. [Recorded data](vector-evidence.json) include crop bounds, median width, precision, recall and distance metrics. The new launcher selects stable releases only. Extract the new package separately to replace a beta-channel launcher.
+
+
+
+## Layer-wise CLIP conversion and a line-art evaluation
 
 CLIP Drop v0.1.0 · Experimental beta technical paper
 

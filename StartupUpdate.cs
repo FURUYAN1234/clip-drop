@@ -163,7 +163,7 @@ internal static class StartupUpdate {
     }
 
     const string Product="CLIPDrop", Repo="clip-drop", Prefix="CLIP Drop/";
-    static readonly bool Beta=true;
+    static readonly bool Beta=false;
     static string StagingParent {get{return Root;}}
     static string Filename(Version v){return "CLIP-Drop-v"+v+"-win-x64.zip";}
     static string Pointer {get{return Join(Root,"active-version.txt");}}
