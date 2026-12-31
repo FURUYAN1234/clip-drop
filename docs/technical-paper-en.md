@@ -20,7 +20,7 @@ The following counts are detector experiments, not a product procedure. On-devic
 
 ![Original image, estimated background and moved SVG balloon](../assets/balloons.png)
 
-Three crops compare constant median width against locally fitted widths with the same extracted centerlines and opacity. Rasterize at original size. Threshold luminance below 128, then divide the intersection of dark pixels by their union.
+We compared two renderings on three crops using the same centerlines and opacity. The control draws strokes at the median calibrated width in each crop. The fitted rendering fills an outline defined by the local calibrated widths. This comparison includes both width and rendering method. Rasterize at original size. Threshold luminance below 128, then divide the intersection of dark pixels by their union.
 
 |Crop|Fixed width|Fitted|Outline only|
 |---|---:|---:|---:|
@@ -28,7 +28,9 @@ Three crops compare constant median width against locally fitted widths with the
 |B|37.385%|44.749%|100%|
 |C|44.815%|53.406%|100%|
 
-The fitted strokes gained 7.364 to 8.860 percentage points of IoU. On crop B, the 95th percentile distance from a dark source pixel to the nearest predicted dark pixel rose from 18.028 to 18.111 pixels. Pen strokes can miss large fills. The separate outline path matched the three binary masks. These data do not measure color, screentone fidelity, smoothness or competitive rankings.
+The SVG stores drawing widths calibrated from the estimated radius and ink density. One [hair path](../assets/pen-edit.png) has 148 width samples ranging from 2.26 to 5.88 px after calibration. Very fine tips can become thicker. Each path has one opacity value, weighted by painted area.
+
+Calculated directly from the pixel counts and rounded at the end, the fitted strokes gained 7.363 to 8.859 percentage points of IoU. On crop B, the 95th percentile distance from a dark source pixel to the nearest predicted dark pixel rose from 18.028 to 18.111 pixels. On crop C, extra dark pixels increased from 6,918 to 7,050. Pen strokes can miss large fills. The separate outline path matched the three binary masks. These data do not measure color, screentone fidelity, smoothness or competitive rankings.
 
 ![Source, fixed, fitted and outline images for crop A](../assets/strokes.png)
 
