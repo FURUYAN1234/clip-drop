@@ -13,7 +13,11 @@ using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 
 internal static class StartupUpdate {
+    #if MANUAL
+    internal static readonly string Root = Directory.GetParent(AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\')).FullName;
+#else
     internal static readonly string Root = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
+#endif
     internal static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
     const int MaxZip = 128 * 1024 * 1024;
     internal static string Join(string dir,string file) { return Path.Combine(dir,file); }
@@ -129,8 +133,8 @@ internal static class StartupUpdate {
         }
         return names;
     }
-    internal static void Update(Version current) {
-        if(File.Exists(Join(Root,"disable-auto-update.txt"))) {Status("disabled");return;}
+    internal static void Update(Version current, Version approved=null) {
+        if(approved==null && File.Exists(Join(Root,"disable-auto-update.txt"))) {Status("disabled");return;}
         using(var mutex=new Mutex(false,@"Local\FURU.Startup."+Product)) {
             try {if(!mutex.WaitOne(0))return;} catch(AbandonedMutexException){}
             try {
@@ -139,6 +143,7 @@ internal static class StartupUpdate {
                 var releases=Query();
                 Asset asset=Choose(releases,current,out next);
                 Require(releases.Length>0);
+                if(approved!=null) Require(next==approved);
                 if(asset==null){Status("current "+current);return;}
                 string stage=Join(StagingParent,"FuruUpdate-"+Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(stage);
@@ -152,7 +157,7 @@ internal static class StartupUpdate {
                     var names=Extract(zip,files,Prefix);
                     Verify(files,names,next);
                     Status("verified "+next);
-                    Apply(files,current,next);
+                    Apply(files,current,next,approved!=null);
                     Status("installed "+next);
                 } finally {
                     // This randomly created directory contains only our archive and regular files.
@@ -191,13 +196,13 @@ internal static class StartupUpdate {
         Safe(Pointer);
         return Parse(File.ReadAllText(Pointer).Trim());
     }
-    internal static void Apply(string files,Version current,Version next) {
+    internal static void Apply(string files,Version current,Version next,bool manual=false) {
         Require(next>current && Active()==current);
         string target=Payload(next);
         Require(!Directory.Exists(target));
         string temp=Join(Root,Guid.NewGuid().ToString("N")+".tmp");
         if(File.Exists(Join(files,"active-version.txt"))) files=Join(files,"app-"+next);
-        Require(!File.Exists(Join(Root,"disable-auto-update.txt")));
+        Require(manual || !File.Exists(Join(Root,"disable-auto-update.txt")));
         Directory.Move(files,target);
         try {
             File.WriteAllText(temp,next.ToString());
@@ -215,6 +220,25 @@ internal static class StartupUpdate {
     static int Main(string[] args) {
         try {
             var current=Active();
+#if MANUAL
+            Require(args.Length==2);
+            Console.WriteLine("active "+current);
+            if(Parse(args[1])!=current) return 0;
+            if(args[0]=="check"){
+                Version next;
+                var releases=Query();
+                Require(releases.Length>0);
+                Choose(releases,current,out next);
+                Console.WriteLine("latest "+next);
+            } else {
+                var approved=Parse(args[0]);
+                Require(approved>current);
+                Update(current,approved);
+                Require(Active()==approved);
+                Console.WriteLine("installed "+approved);
+            }
+            return 0;
+#else
             var exe=Join(Payload(current),"CLIP Drop.exe");
             Safe(exe);
             Process.Start(new ProcessStartInfo(exe,String.Join(" ",args.Select(Quote))) {
@@ -222,9 +246,14 @@ internal static class StartupUpdate {
             }).Dispose();
             try { Update(current); } catch(Exception e) {Status("skipped "+e.GetType().Name);}
             return 0;
+#endif
         } catch(Exception e) {
+#if MANUAL
+            Status("manual-check "+e.GetType().Name);
+#else
             Status("launch-error "+e.GetType().Name);
             System.Windows.Forms.MessageBox.Show("CLIP Drop の起動に失敗しました。アプリのフォルダー全体を再展開してください。","CLIP Drop");
+#endif
             return 1;
         }
     }

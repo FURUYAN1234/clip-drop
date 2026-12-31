@@ -1,20 +1,22 @@
 # Separating flattened manga and measuring two vector representations
 
-CLIP Drop v0.1.3 · Stable release · December 31, 2026
+CLIP Drop v1.0.0 · Stable release · December 31, 2026
 
 ## Method
 
-A Windows port of [STEP4](https://github.com/FURUYAN1234/nano-banana-pro/tree/eb5c26fe) separates artwork, balloon bodies, printed lettering and hidden editable text. TIFF preserves a flat, orientation-corrected 8-bit page at source dimensions. SVG, PSD and CLIP use a working image capped at 32 MP or 16 MP if CLIP is selected. The existing .clip input path is documented below.
+A Windows port of [STEP4](https://github.com/FURUYAN1234/nano-banana-pro/tree/eb5c26fe) separates artwork, balloon bodies, printed lettering and hidden editable text. TIFF preserves a flat, orientation-corrected 8-bit page at source dimensions. SVG, PSD and CLIP use a working image capped at 32 MP or 16 MP if CLIP is selected. Conversion in the product requires an OpenAI connection. TIFF-only export and existing .clip conversion do not send artwork. They still require the connection. The existing .clip input path is documented below.
 
-Transparent areas are composited over white for analysis. Connected components across luminance thresholds and a gap-closing pass identify candidates. Erosion isolates seeds on either side of a narrow neck. Flood filling restores the original interiors. Local classification examines mark dimensions, density and position. OpenAI receives sheets of up to 12 crops. The model returns IDs, text and direction while geometry remains local. The mask limits compositing of generated background pixels. Unmasked pixels are checked against the working image.
+Transparent areas are composited over white for analysis. Connected components across luminance thresholds and a gap-closing pass identify candidates. Erosion isolates seeds on either side of a narrow neck. Flood filling restores the original interiors. Geometry remains local. OpenAI receives sheets of up to 12 crops. The model returns IDs, text and direction. The mask limits compositing of generated background pixels. Unmasked pixels are checked against the working image.
 
-The OpenAI models are gpt-6-luna and gpt-image-2.6-sunburst. The verification relay permitted Gemini model listing only. Its generation quality was not evaluated. [API setup and data flow](api-setup-en.md)
+The OpenAI models are gpt-6-luna and gpt-image-2.6-sunburst. [API setup and data flow](api-setup-en.md)
+
+
 
 ## Measurements
 
 On a [2240 by 3168 page](https://github.com/FURUYAN1234/nano-banana-pro/blob/eb5c26fe/docs/assets/furu-manga-production/page-1.png), the converter separated 14 balloons including two touching ones. Readback found 14 editable type layers in each of PSD and CLIP. One type layer was edited in Photoshop 2026 and the page was displayed in CLIP STUDIO PAINT EX 4.1.4. This single page is not a population estimate. Old color printing, small lettering, signs and overlaps can lead to missed or extra regions. Check transcription, reconstructed background and rim artifacts.
 
-Local selection returned 14 regions at each of six heights (1200, 1600, 2000, 2600, 3168 and 4600 pixels). On the full-size scans of [Krazy Kat](https://commons.wikimedia.org/wiki/File:Krazy_Kat_1916-07-09.jpg) and [Little Nemo](https://commons.wikimedia.org/wiki/File:Little_Nemo_1905-10-15.jpg), local selection retained 1 of 24 and 3 of 32 candidates. Small balloons were missed. Selection counts are not accuracy scores.
+The following counts are detector experiments, not a product procedure. On-device selection returned 14 regions at each of six heights (1200, 1600, 2000, 2600, 3168 and 4600 pixels). On the full-size scans of [Krazy Kat](https://commons.wikimedia.org/wiki/File:Krazy_Kat_1916-07-09.jpg) and [Little Nemo](https://commons.wikimedia.org/wiki/File:Little_Nemo_1905-10-15.jpg), on-device selection retained 1 of 24 and 3 of 32 candidates. Small balloons were missed. Selection counts are not accuracy scores.
 
 ![Original image, estimated background and moved SVG balloon](../assets/balloons.png)
 
@@ -30,7 +32,7 @@ The fitted strokes gained 7.364 to 8.860 percentage points of IoU. On crop B, th
 
 ![Source, fixed, fitted and outline images for crop A](../assets/strokes.png)
 
-Run python scripts/measure_ink.py page-1.png build/ink from the repository root. [Recorded data](vector-evidence.json) include crop bounds, median width, precision, recall and distance metrics. The new launcher selects stable releases only. Extract the new package separately to replace a beta-channel launcher.
+Run python scripts/measure_ink.py page-1.png build/ink from the repository root. [Recorded data](vector-evidence.json) include crop bounds, median width, precision, recall and distance metrics. The new launcher selects stable releases only. Extract the new package separately to replace a beta-channel launcher. 更新を確認 looks for a newer stable release and can apply it if chosen. The change takes effect on the next launch.
 
 
 
@@ -80,7 +82,7 @@ These measurements describe three line-art fixtures. Compatibility is limited fo
 - [ClipParse](https://github.com/wamsoft/clipparse) and [PsdParse](https://github.com/wamsoft/psdparse)
 - [VTracer](https://github.com/visioncortex/vtracer) and [resvg](https://github.com/linebender/resvg)
 
-## Startup in v0.1.2
+## Historical beta launcher behavior (superseded)
 
 Extract the entire v0.1.2 package once. Start the top-level CLIP Drop.exe. It checks GitHub for newer releases, including beta builds, while the converter runs. It verifies the archive and payload hashes and switches versions on the next launch. Your drawings stay local. Previous versions remain on disk. Create an empty disable-auto-update.txt beside the launcher to opt out, and remove it to resume.
 

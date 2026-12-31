@@ -74,16 +74,65 @@ class PageTests(unittest.TestCase):
         self.assertEqual(len(list(self.root.glob("*CLIP Drop*"))),0)
 
     def test_reject_unknown_key_and_wrong_host(self):
+        self.assertFalse(hasattr(cloud, "GEMINI"))
+        self.assertFalse(hasattr(cloud, "gemini"))
+        self.assertEqual(tuple(cloud.MODELS.keys()), ("OpenAI",))
+        self.assertEqual(cloud.HOSTS, {"OpenAI": "api.openai.com"})
+
+        class FakeGeminiClient:
+            provider = "Gemini"
+
+            def request(self, *_args):
+                raise AssertionError("non-OpenAI client must not send")
+
         with patch('cloud.http.client.HTTPSConnection') as net:
-            with self.assertRaises(ValueError):
-                cloud.verify_key("unsupported")
+            for rejected in (
+                "unsupported",
+                "AIza" + "x" * 35,
+                "AQ." + "x" * 35,
+                "sk-ant-" + "x" * 35,
+                "sk-or-" + "x" * 35,
+                " sk-" + "x" * 35,
+                FakeGeminiClient(),
+            ):
+                with self.subTest(rejected=rejected):
+                    with self.assertRaises(ValueError):
+                        cloud.verify_key(rejected)
             net.assert_not_called()
-        with patch("cloud.call",return_value={"data":[{"id":"gpt-6-luna"},{"id":"gpt-image-2.6-sunburst"}]}) as api:
-            self.assertEqual(cloud.verify_key("sk-"+"x"*40),"OpenAI")
-            self.assertEqual(api.call_args.args[1],"/v1/models")
-        with patch("cloud.call",return_value={"models":[{"name":"models/gemini-4-hydrogen"},{"name":"models/gemini-nano-banana-3"}]}) as api:
-            self.assertEqual(cloud.verify_key("AIza"+"x"*35),"Gemini")
-            self.assertEqual(api.call_args.args[1],"/v1beta/models")
+        with patch("cloud.call", return_value={"data": [{"id": "gpt-6-luna"}, {"id": "gpt-image-2.6-sunburst"}]}) as api:
+            self.assertEqual(cloud.verify_key("sk-" + "x" * 40), "OpenAI")
+            self.assertEqual(api.call_args.args[1], "/v1/models")
+
+    def test_cloud_analyze_and_restore_openai_only(self):
+        import base64
+        import io
+        import numpy as np
+
+        page = Image.new("RGBA", (120, 120), "white")
+        rows = [{"id": 1, "x": 10, "y": 10, "w": 40, "h": 40, "vertical": True}]
+        mask = np.zeros((120, 120), dtype=bool)
+        mask[10:50, 10:50] = True
+
+        with patch("cloud.http.client.HTTPSConnection") as net:
+            with self.assertRaises(ValueError):
+                cloud.analyze("AIza" + "x" * 35, page, rows)
+            with self.assertRaises(ValueError):
+                cloud.restore("AQ." + "x" * 35, page, mask)
+            net.assert_not_called()
+
+        reply_json = {"output": [{"content": [{"type": "output_text", "text": json.dumps({"bubbles": [{"id": 1, "vertical": True, "text": "おはよう"}]})}]}]}
+        with patch("cloud.call", return_value=reply_json) as api:
+            result = cloud.analyze("sk-" + "x" * 40, page, rows)
+            self.assertEqual(api.call_args.args[1], "/v1/responses")
+            self.assertEqual(result[0]["text"], "おはよう")
+
+        buf = io.BytesIO()
+        Image.new("RGBA", (1024, 1024), "white").save(buf, "PNG")
+        b64_img = base64.b64encode(buf.getvalue()).decode("ascii")
+        with patch("cloud.call", return_value={"data": [{"b64_json": b64_img}]}) as api:
+            restored = cloud.restore("sk-" + "x" * 40, page, mask)
+            self.assertEqual(api.call_args.args[1], "/v1/images/edits")
+            self.assertEqual(restored.size, page.size)
 
     def test_16bit_and_transparent(self):
         import numpy as np

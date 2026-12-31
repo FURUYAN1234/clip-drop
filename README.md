@@ -1,10 +1,10 @@
-# CLIP Drop v0.1.3 ｜ 統合した漫画から吹き出しと台詞を分離
+# CLIP Drop v1.0.0 ｜ 統合した漫画から吹き出しと台詞を分離
 
-**絵と台詞が一枚になった原稿でも、吹き出しを動かし、文字を打ち直せます。** Windows用の正式版です。コマ枠が入ったPNGやスキャン画像も、元の制作データや台本なしで扱えます。白地の吹き出しが主な対象です。
+**絵と台詞が一枚になった原稿でも、吹き出しを動かし、文字を打ち直せます。** Windows用の正式版です。コマ枠が入ったPNGやスキャン画像も、元の制作データや台本なしで扱えます。白地の吹き出しが主な対象です。変換の前にOpenAIへの接続が必要です。
 
-Drop flattened manga pages to separate speech balloons, lettering and art. Choose TIFF, SVG, PSD and CLIP independently. OpenAI is optional. The original offline .clip converter remains available.
+Drop flattened manga pages to separate speech balloons, lettering and art. Choose TIFF, SVG, PSD and CLIP independently. Connect OpenAI before converting. Existing .clip conversion still writes SVG, PSD and PNG on this computer after that connection. MCP can queue image conversion after you confirm sending in the app.
 
-[**Windows版ZIPをダウンロード**](https://github.com/FURUYAN1234/clip-drop/releases/download/v0.1.3/CLIP-Drop-v0.1.3-win-x64.zip) ・ [操作・API導入マニュアル（PDF）](https://furuyan1234.github.io/clip-drop/docs/CLIP-Drop-manual.pdf) ・ [正式版の更新内容](docs/v0.1.3.md)
+[**Windows版ZIPをダウンロード**](https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.0/CLIP-Drop-v1.0.0-win-x64.zip) ・ [操作・API導入マニュアル（PDF）](https://furuyan1234.github.io/clip-drop/docs/CLIP-Drop-manual.pdf) ・ [正式版の更新内容](docs/v1.0.0.md)
 
 ![同一範囲の比較。左は入力、中央は吹き出しを隠して背景を補完した絵、右はSVGの吹き出しを移動した結果](assets/balloons.png)
 
@@ -15,25 +15,52 @@ Drop flattened manga pages to separate speech balloons, lettering and art. Choos
 |Photoshopで台詞を直す|PSD|フキダシのグループを開き「印刷字形」を隠し「編集用台詞（文字）」を表示。文字ツールで修正します。|
 |クリスタで仕上げる|CLIP|同じ番号の形と台詞を選択して移動。元の字形と編集用文字を切り替えます。形は画像層、元の字形と絵のペン線はベクター層です。|
 |吹き出しを移動、線を調整|SVG|フキダシごとのグループと文字、輪郭・ペン線のパス、原寸の絵を保持。最初は画像と印刷字形を表示します。|
-|入力画像の控えを残す|TIFF|向きを補正した原寸の統合画像です。TIFFだけならAI解析をオンにしていても原稿は送信しません。|
+|入力画像の控えを残す|TIFF|向きを補正した原寸の統合画像です。TIFFだけを選んだときは原稿を送信しません。接続は必要です。|
 
 ### 最初の１ページ
 
-1. Windows版ZIPをすべて展開し、**一番上の CLIP Drop.exe** を起動します。バッチやPythonの準備はいりません。
-2. 保存形式を１つ以上選び、原稿を枠にドロップ。複数枚でも順に変換します。最初はローカルでPSDとCLIPに保存します。
-3. 「結果フォルダーを開く」を押します。原稿の隣に「原稿名 - CLIP Drop」ができ、同名なら連番になります。SVG・PSD・CLIPのいずれかを選ぶと、report.json で寸法、吹き出し数、仮文字数を確認できます。TIFFだけを選んだときは、概要のみを記録します。
+1. Windows版ZIPを別フォルダーへすべて展開し、**一番上の CLIP Drop.exe** を起動します。バッチやPythonの準備はいりません。
+2. 初回はAPIキーの窓が開きます。OpenAIのキーを貼り、必要なモデルが一覧で確認できると窓だけが閉じます。接続するまで変換の操作は使えません。「APIキー設定…」から開き直し、キーを入れ直せます。
+3. 保存形式を１つ以上選び、原稿を枠にドロップします。複数枚でも順に変換します。
+4. 「結果フォルダーを開く」を押します。原稿の隣に「原稿名 - CLIP Drop」ができ、同名なら連番になります。SVG・PSD・CLIPのいずれかを選ぶと、report.json で寸法と吹き出し数を確認できます。TIFFだけを選んだときは、概要のみを記録します。
 
 ![正式版のWindows画面と保存形式のチェック欄](assets/app-screen.png)
 
 **入力**　PNG、JPEG／JFIF、TIFF、GIF、WebP、BMP、AVIF、HEIC／HEIF、PSDの合成画像。アニメは先頭のみ、複数ページTIFFは100ページまで。512MiB、長辺16,384px、1億500万画素が上限。レイヤー形式は3,200万画素、CLIPを含むときは長辺8,192px・1,600万画素以内に縮小します。CLIPの吹き出しは32個までです。TIFFは８ビット出力です。12ビット、白黒反転16ビット、32ビット整数・浮動小数点などの特殊なTIFFは８ビットへ変換してから投入してください。元ファイルは保管してください。
 
-### ローカルとOpenAIの使い分け
+### OpenAIへの接続
 
-ローカルでは吹き出しを探し、見えている字形を残した上で、編集用の仮文字「要確認」を置きます。下絵は周囲の色で補います。**OpenAIが正式対応**です。台詞の読み取りと隠れた背景の描き足しには「AI解析を使う」をオンにします。共通のキー入力窓は必要なモデルを一覧で確認すると自動で閉じます。Geminiは検証用で、生成の品質は未評価です。
+画像から吹き出しを分ける変換は、OpenAI接続のあとだけ使えます。台詞の読み取りと、隠れた背景の描き足しに使います。キー入力窓は必要なモデルを一覧で確認すると自動で閉じます。キーを入れ直すときは「APIキー再設定…」を押します。
 
-AI利用時は候補画像と背景補完用の縮小ページ・マスクを接続先に送信し、料金が発生します。権利と外部送信の可否を確認してください。[日本語の導入・料金ガイド](docs/api-setup-ja.md) ・ [English setup and privacy](docs/api-setup-en.md)
+SVG・PSD・CLIPを含む変換では、候補画像と背景補完用の縮小ページ・マスクをOpenAIへ送り、料金が発生します。権利と外部送信の可否を確認してください。TIFFだけの保存と既存.clipの変換では原稿を送りませんが、接続は必要です。[日本語の導入・料金ガイド](docs/api-setup-ja.md) ・ [English setup and privacy](docs/api-setup-en.md)
 
-![吹き出しの検出、AIの有無による分岐、保存までの流れ](assets/steps.png)
+![吹き出しの検出、OpenAIでの台詞判定と背景補完、保存までの流れ](assets/steps.png)
+
+### MCPで画像を変換する
+
+通常起動の画面と、stdioのMCPを併用します。MCPで扱えるのは、画像入力のOpenAI分離だけです。既存の.clip変換とTIFFだけの保存は対象外です。APIキーはMCPに渡しません。
+
+1. 一番上の CLIP Drop.exe を起動し、OpenAIに接続します。
+2. 利用するAIのMCP設定に、次のstdioサーバーを登録します。パスは展開先に合わせて置き換えます。`C:/Manga` は、あらかじめ作った専用フォルダーの絶対パスです。
+
+```json
+{
+  "command": "node",
+  "args": ["C:/Tools/CLIP Drop/app-1.0.0/mcp/server.mjs", "--folder", "C:/Manga"]
+}
+```
+
+`command` は Node.js 22以降の `node`、または同梱の `C:/Tools/CLIP Drop/app-1.0.0/_internal/node.exe` です。`--folder` には、変換する画像を置く既存フォルダーを指定します。
+
+3. CLIP Dropの画面で「MCP接続」を押します。
+4. ５分以内に、同じAIから引数なしで `clip_drop_status` を呼び、接続済みであることを確認します。
+5. `clip_drop_convert` に、フォルダー直下の画像ファイル名だけ（例 `page.png`）と、`formats` を渡します。`formats` は小文字の `tiff` / `svg` / `psd` / `clip` を１個以上含む配列です。TIFF単独は指定できません。
+6. アプリ画面で送信を許可するとキューに入ります。完了後、`clip_drop_status` で直近の結果を確認します。
+7. 使い終わったら「MCP切断」で解除します。
+
+`clip_drop_status` は接続状態、変換状態、直近の結果を返します。フォルダー外のパスや、ファイル名以外の指定は受け付けません。
+
+登録したサーバーは起動時に有効な版を読みます。更新後はAI側でMCPを再起動してください。登録先の旧フォルダーを削除する場合は、先に設定の app-1.0.0 を新しいフォルダー名に変えます。
 
 ### 変換精度をどこまで確認したか
 
@@ -57,7 +84,7 @@ AI利用時は候補画像と背景補完用の縮小ページ・マスクを接
 
 IoUは、両方が黒の画素数を、どちらかが黒の画素数で割った値です。輪郭専用パスは３領域で原寸・輝度128未満の二値マスクと一致しました。階調や編集のしやすさ、他製品との順位を示す値ではありません。[検証方法](docs/technical-paper-ja.md) ・ [English paper](docs/technical-paper-en.md) ・ [実測データ](docs/vector-evidence.json) ・ [測定コード](scripts/measure_ink.py)
 
-**苦手な原稿**　小さい文字、白抜き、開いた輪郭、看板、密な網点や絵に重なる枠では未検出や誤検出、輪郭への線の巻き込みがあります。コマ枠は絵に残ります。背景は推定で、原画の復元は保証できません。読み取った台詞は必ず校正してください。
+**苦手な原稿**　小さい文字、白抜き、開いた輪郭、看板、密な網点や絵に重なる枠では未検出や誤検出、輪郭への線の巻き込みがあります。コマ枠は絵に残ります。背景は推定で、原画の復元は保証できません。読み取った台詞は必ず校正してください。この抽出は操作手順ではありません。
 
 ## 既存の.clipを変換する場合 ／ Original .clip workflow
 
@@ -77,25 +104,25 @@ Drop a .clip file on Windows to extract editable SVG paths from its stored vecto
 
 **Existing .clip files.** This may help when you receive a .clip file on a Windows computer without Clip Studio Paint. Converter tests cover three line-art samples. / **既存の.clip用です。** クリスタのないWindows PCで .clip を受け取ったとき、中身の確認や別アプリでの作業に使えるかもしれません。変換は線画３原稿で検証しました。
 
-[v0.1.3 release notes / v0.1.3 更新履歴](https://github.com/FURUYAN1234/clip-drop/releases/tag/v0.1.3) · [Git tags / タグ一覧](https://github.com/FURUYAN1234/clip-drop/tags)
+[v1.0.0 release notes / v1.0.0 更新履歴](https://github.com/FURUYAN1234/clip-drop/releases/tag/v1.0.0) · [Git tags / タグ一覧](https://github.com/FURUYAN1234/clip-drop/tags)
 
 ## Startup updates / 起動時の自動更新
 
 v0.1.2の起動用EXEはベータ版も探します。正式版の更新だけを受け取るには新しいZIPを別フォルダーへ展開し、一番上のEXEから起動します。旧版の変換本体はそのまま残せます。
 
-Extract the entire v0.1.3 package once. Start the top-level CLIP Drop.exe. It checks GitHub for newer releases, excluding beta builds, while the converter runs. It verifies the archive and payload hashes and switches versions on the next launch. The update check never sends drawings. Previous versions remain on disk. Create an empty disable-auto-update.txt beside the launcher to opt out, and remove it to resume.
+Extract the entire v1.0.0 package once. Start the top-level CLIP Drop.exe. It checks GitHub for newer releases, excluding beta builds, while the converter runs. It verifies the archive and payload hashes and switches versions on the next launch. Use 更新を確認 to look for a newer stable release and apply it if you choose. The update check never sends drawings. Previous versions remain on disk. Create an empty disable-auto-update.txt beside the launcher to opt out, and remove it to resume.
 
-最初に v0.1.3 のフォルダーを丸ごと展開します。一番上の CLIP Drop.exe から起動すると、変換を始めながら GitHub で新版を確認します。今回の起動用EXEではベータ版を除きます。配布ZIPと展開したファイルの SHA-256 を照合し、次回の起動から新版を使います。更新確認で原稿は送信しません。旧版も残ります。更新を止めたいときは起動ファイルの隣に空の disable-auto-update.txt を作ります。再開時はこのファイルを取り除いてください。
+最初に v1.0.0 のフォルダーを丸ごと展開します。一番上の CLIP Drop.exe から起動すると、変換を始めながら GitHub で新版を確認します。今回の起動用EXEではベータ版を除きます。配布ZIPと展開したファイルの SHA-256 を照合し、次回の起動から新版を使います。「更新を確認」では新しい正式版を探し、任意で適用できます。反映は次回起動です。更新確認で原稿は送信しません。旧版も残ります。更新を止めたいときは起動ファイルの隣に空の disable-auto-update.txt を作ります。再開時はこのファイルを取り除いてください。
 
 ## Get started / 使い方
 
-1. Download and extract the [source ZIP / ソースZIP](https://github.com/FURUYAN1234/clip-drop/archive/refs/heads/main.zip). In the extracted folder, open `releases/CLIP-Drop-v0.1.3-win-x64.zip` and extract its entire contents into a new folder. / ソースZIPを取得して展開します。展開先の `releases/CLIP-Drop-v0.1.3-win-x64.zip` を開き、中身を新しいフォルダーへすべて展開します。
-2. Run **CLIP Drop.exe** and drop one or more .clip files in the window. You can also use the file picker. / **CLIP Drop.exe** を起動し、.clipを枠へドロップします。ファイル選択にも対応しています。
+1. Download and extract the [source ZIP / ソースZIP](https://github.com/FURUYAN1234/clip-drop/archive/refs/heads/main.zip). In the extracted folder, open `releases/CLIP-Drop-v1.0.0-win-x64.zip` and extract its entire contents into a new folder. / ソースZIPを取得して展開します。展開先の `releases/CLIP-Drop-v1.0.0-win-x64.zip` を開き、中身を新しいフォルダーへすべて展開します。
+2. Run **CLIP Drop.exe**, connect OpenAI, then drop one or more .clip files in the window. You can also use the file picker. / **CLIP Drop.exe** を起動し、OpenAIに接続してから .clip を枠へドロップします。ファイル選択にも対応しています。
 3. Open the result folder next to the original. The app adds a number when the output name already exists. / 元原稿の隣にできる結果フォルダーを開きます。同名の結果がある場合は連番を付けます。
 
 The included PDF opens from **マニュアル取得** in the app. The ZIP also includes the three test projects in its samples folder. / アプリの「マニュアル取得」から同梱PDFを開けます。配布ZIPのsamplesフォルダーには検証原稿３点を収めています。
 
-Existing .clip files are converted locally. It reads your source project and puts the exported files in a separate folder. / .clip入力の変換はローカルで行います。原稿を読み取り、書き出しは別フォルダーに保存します。
+Existing .clip files are converted on this computer after OpenAI is connected. The conversion does not send the project. It reads your source project and puts the exported files in a separate folder. / .clip入力の変換は、OpenAI接続のあとこのPCで行います。原稿は送信しません。原稿を読み取り、書き出しは別フォルダーに保存します。
 
 ![CLIP Drop v0.1.0 running on Windows, showing the .clip drop area / Windowsで起動したCLIP Drop v0.1.0のドロップ画面](assets/legacy-screen.png)
 
@@ -154,11 +181,11 @@ The following notes describe reading existing .clip files. The new image path al
 
 ## How CLIP Drop handles files and how that relates to the Celsys EULA / CLIPファイルの扱いとセルシスの使用許諾契約
 
-**What v0.1.3 does.** CLIP Drop is an unofficial Windows tool. It reads the saved `.clip` file on the user's computer, leaves the original intact, and creates SVG, PSD, PNG and a conversion report in a separate folder. The conversion runs entirely on the user's computer, independently of the Celsys application, libraries and license authentication. / **v0.1.3の動作。** CLIP Dropは非公式のWindows用ツールです。PC上の `.clip` を読み取り、原稿をそのまま残して、SVG・PSD・PNGと変換レポートを別フォルダーに保存します。変換はユーザーのPC内で完結し、セルシスのアプリ本体・ライブラリ・ライセンス認証から独立しています。 [Conversion code / 変換処理](https://github.com/FURUYAN1234/clip-drop/blob/v0.1.3/conversion.py) · [Vector reader / ベクター線の読み取り](https://github.com/FURUYAN1234/clip-drop/blob/v0.1.3/clip_vectors.py)
+**What v1.0.0 does.** CLIP Drop is an unofficial Windows tool. It reads the saved `.clip` file on the user's computer, leaves the original intact, and creates SVG, PSD, PNG and a conversion report in a separate folder. The conversion runs entirely on the user's computer, independently of the Celsys application, libraries and license authentication. / **v1.0.0の動作。** CLIP Dropは非公式のWindows用ツールです。PC上の `.clip` を読み取り、原稿をそのまま残して、SVG・PSD・PNGと変換レポートを別フォルダーに保存します。変換はユーザーのPC内で完結し、セルシスのアプリ本体・ライブラリ・ライセンス認証から独立しています。 [Conversion code / 変換処理](https://github.com/FURUYAN1234/clip-drop/blob/v1.0.0/conversion.py) · [Vector reader / ベクター線の読み取り](https://github.com/FURUYAN1234/clip-drop/blob/v1.0.0/clip_vectors.py)
 
-**Third-party libraries in v0.1.3.** CLIP Drop uses clipparse 0.2.0 to read layers and pixels from saved `.clip` files. The clipparse maintainers describe their format analysis as based on saved files. CLIP Drop uses the library's read API and creates a separate PSD with psdparse 0.13.0. / **v0.1.3で使う第三者ライブラリ。** 保存済みの `.clip` からレイヤーと画素を読む処理にclipparse 0.2.0を使います。clipparseの作者は、実際の保存ファイルを調べて形式を解析したと説明しています。CLIP Dropが呼ぶのは読み取り用のAPIで、PSDはpsdparse 0.13.0を使って別ファイルとして作成します。 [clipparse 0.2.0](https://pypi.org/project/clipparse/0.2.0/) · [psdparse 0.13.0](https://pypi.org/project/psdparse/0.13.0/) · [Conversion code / 変換コード](https://github.com/FURUYAN1234/clip-drop/blob/v0.1.3/conversion.py)
+**Third-party libraries in v1.0.0.** CLIP Drop uses clipparse 0.2.0 to read layers and pixels from saved `.clip` files. The clipparse maintainers describe their format analysis as based on saved files. CLIP Drop uses the library's read API and creates a separate PSD with psdparse 0.13.0. / **v1.0.0で使う第三者ライブラリ。** 保存済みの `.clip` からレイヤーと画素を読む処理にclipparse 0.2.0を使います。clipparseの作者は、実際の保存ファイルを調べて形式を解析したと説明しています。CLIP Dropが呼ぶのは読み取り用のAPIで、PSDはpsdparse 0.13.0を使って別ファイルとして作成します。 [clipparse 0.2.0](https://pypi.org/project/clipparse/0.2.0/) · [psdparse 0.13.0](https://pypi.org/project/psdparse/0.13.0/) · [Conversion code / 変換コード](https://github.com/FURUYAN1234/clip-drop/blob/v1.0.0/conversion.py)
 
-**Vector stroke reader.** CLIP Drop's Python reader uses the public clipfile-rs documentation to interpret the saved stroke data. The Windows ZIP ships the Python implementation. clipfile-rs serves as a reference. / **ベクター線の読み取り。** 保存されたペンの軌跡や制御点を読む処理は、clipfile-rsの公開資料を参照し、CLIP Drop側でPythonに実装しています。Windows版ZIPに入っているのは、このPython実装です。 [clipfile-rs](https://github.com/Aodaruma/clipfile-rs) · [Vector reader / ベクター線の読み取りコード](https://github.com/FURUYAN1234/clip-drop/blob/v0.1.3/clip_vectors.py)
+**Vector stroke reader.** CLIP Drop's Python reader uses the public clipfile-rs documentation to interpret the saved stroke data. The Windows ZIP ships the Python implementation. clipfile-rs serves as a reference. / **ベクター線の読み取り。** 保存されたペンの軌跡や制御点を読む処理は、clipfile-rsの公開資料を参照し、CLIP Drop側でPythonに実装しています。Windows版ZIPに入っているのは、このPython実装です。 [clipfile-rs](https://github.com/Aodaruma/clipfile-rs) · [Vector reader / ベクター線の読み取りコード](https://github.com/FURUYAN1234/clip-drop/blob/v1.0.0/clip_vectors.py)
 
 **What the MIT license covers.** The clipparse and psdparse authors grant permission to use and redistribute their software under the MIT license, including its requirement to preserve the copyright and permission notices. The Windows ZIP includes both libraries' notices. Whether Celsys's product agreement applies to a particular use, and what rights apply to the artwork and its assets, are separate questions. / **MITライセンスの範囲。** clipparseとpsdparseの作者は、著作権表示と許諾文の保持を条件に、それぞれのライブラリの利用・再配布をMITライセンスで許諾しています。Windows版ZIPには両方の著作権表示と許諾文を同梱しています。セルシスの製品使用許諾契約の適用や、原稿・素材の利用条件は別に確認が必要です。 [MIT license / MITライセンス原文](https://opensource.org/license/mit)
 

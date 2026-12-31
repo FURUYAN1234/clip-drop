@@ -50,6 +50,9 @@ def build_zip(app, archive, readme):
     if 'CLIP Drop.exe' not in entries:
         raise ValueError('A PyInstaller CLIP Drop onedir output is required')
     entries.update(runtime_licenses())
+    entries['mcp/server.mjs'] = (readme.parent / 'mcp/server.mjs').read_bytes()
+    if 'CheckUpdate.exe' not in entries:
+        raise ValueError('Update helper missing')
     entries['README.md'] = readme.read_bytes()
     entries[MANUAL_NAME] = (readme.parent / 'docs' / MANUAL_NAME).read_bytes()
     for sample in SAMPLE_NAMES:
@@ -80,7 +83,7 @@ def verify_zip(archive):
         )
         if {prefix + item for item in sums} | {manifest} != set(listed):
             raise ValueError('Manifest file set differs from ZIP')
-        required = {'CLIP Drop.exe', 'README.md', MANUAL_NAME, *(f'samples/{name}' for name in SAMPLE_NAMES)}
+        required = {'CLIP Drop.exe', 'mcp/server.mjs', 'CheckUpdate.exe', 'README.md', MANUAL_NAME, *(f'samples/{name}' for name in SAMPLE_NAMES)}
         if not required.issubset(sums):
             raise ValueError('Expected application files are missing')
         manual = package.read(prefix + MANUAL_NAME)

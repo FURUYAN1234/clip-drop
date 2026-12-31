@@ -1,10 +1,11 @@
-"""Windows drag-and-drop entry point for CLIP Drop v0.1.3."""
-from dataclasses import dataclass, field
+"""Windows drag-and-drop entry point for CLIP Drop v1.0.0."""
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from queue import Empty, Queue
-from threading import Thread, Event
-from dataclasses import replace
+from threading import Event, Thread
 import cloud
+from clip_mcp import Bridge
+from manual_update import check_update
 import os
 import sys
 import tkinter as tk
@@ -20,7 +21,7 @@ except ImportError as error:
     raise SystemExit(1)
 
 
-APP_VERSION = 'v0.1.3'
+APP_VERSION = 'v1.0.0'
 APP_TITLE = f'CLIP Drop {APP_VERSION}'
 
 FORMAT_SPECS = (
@@ -37,15 +38,16 @@ IMAGE_EXTENSIONS = (
 IMAGE_SUFFIXES = frozenset(IMAGE_EXTENSIONS)
 IMAGE_FILE_PATTERNS = ' '.join(f'*{ext}' for ext in IMAGE_EXTENSIONS)
 CLIP_SUFFIX = '.clip'
-VALID_PROVIDERS = frozenset({'OpenAI', 'Gemini'})
+VALID_PROVIDERS = frozenset({cloud.OPENAI})
 VERIFY_DEBOUNCE_MS = 500
-AUTO_VERIFY_MIN_LEN = 12
+AUTO_VERIFY_MIN_LEN = 15
 
 # 和紙と深緑を基調とした高コントラスト配色
 PAPER = '#F6F3ED'
 CARD = '#FBF9F5'
 PANEL = '#EDE9E0'
 PANEL_HOVER = '#E3ECE7'
+PANEL_LOCKED = '#E7E4DC'
 INK = '#1D302A'
 SUBTLE = '#45554F'
 MUTED = '#66756F'
@@ -100,26 +102,25 @@ def classify_input(path):
 
 
 def detect_api_provider(raw_key):
-    """APIキーの先頭文字から送信先候補を仮判定する（キー自体は返さない）。"""
+    """APIキーの先頭文字から OpenAI キー候補か非対応かを仮判定する（キー自体は返さない）。"""
     key = (raw_key or '').strip()
     if not key:
         return 'empty', 'キー未入力'
-    if key.startswith(('sk-ant-', 'sk-or-', 'sk-admin-', 'sk-rk-')):
-        return 'unknown', '対象外のキーです'
+    if key.startswith(cloud.UNSUPPORTED_PREFIXES):
+        return 'unsupported', '非対応のキーです（送信しません）'
     if key.startswith('sk-'):
+        if len(key) >= AUTO_VERIFY_MIN_LEN:
+            try:
+                cloud.provider(key)
+            except ValueError:
+                return 'unsupported', '非対応の形式です（送信しません）'
         return 'openai', '仮判定：OpenAI'
-    if key.startswith(('AIza', 'AQ.')):
-        return 'gemini', '仮判定：Gemini'
-    return 'unknown', '仮判定：判別不可'
+    return 'unsupported', '非対応のキーです（送信しません）'
 
 
-def provider_destination_label(provider):
-    """送信先の表示名を返す。"""
-    if provider == 'OpenAI':
-        return 'OpenAI'
-    if provider == 'Gemini':
-        return 'Google（Gemini API）'
-    return 'OpenAI または Google（Gemini API）'
+def provider_destination_label(_provider=None):
+    """送信先の表示名を返す（OpenAI専用）。"""
+    return cloud.OPENAI
 
 
 def format_labels(formats):
@@ -136,12 +137,13 @@ def scrub_secret(text, secret):
     return message
 
 
-def build_jobs(paths, formats, use_ai, api_key):
+def build_jobs(paths, formats, use_ai=True, api_key=''):
     """投入時点の設定をスナップショットしてジョブ一覧を作る。"""
     normalized_formats = tuple(item for item, _ in FORMAT_SPECS if item in formats)
     if not normalized_formats:
         normalized_formats = DEFAULT_FORMATS
-    effective_ai = bool(use_ai) and normalized_formats != ('tiff',)
+    # 漫画画像の分離は常にOpenAI専用（TIFF単独の原寸保存のみAI解析不要）
+    effective_ai = normalized_formats != ('tiff',)
     effective_key = (api_key.strip() if isinstance(api_key, str) else api_key) if effective_ai else ''
     jobs = []
     for raw in paths:
@@ -177,7 +179,7 @@ def execute_job(job, progress_callback, clip_converter=None, page_converter=None
 
 
 class ApiKeyDialog:
-    """OpenAI / Gemini 共通のAPIキー入力・自動検証ダイアログ。"""
+    """OpenAI 専用のAPIキー入力・自動検証ダイアログ（1欄入力・成功時自動閉じ）。"""
 
     def __init__(
         self,
@@ -193,43 +195,44 @@ class ApiKeyDialog:
         self.verify_token = owner.next_verify_token()
         self._debounce_after_id = None
         self._inflight_key = None
+        self._inflight_token = None
         self._last_failed_key = None
         self._pasted = False
 
         self.window = tk.Toplevel(owner.root)
-        self.window.title(f'APIキー設定 · {APP_TITLE}')
+        self.window.title(f'OpenAI APIキー設定 · {APP_TITLE}')
         self.window.configure(background=PAPER)
         self.window.transient(owner.root)
         self.window.resizable(True, False)
-        self.window.geometry('490x335')
-        self.window.minsize(420, 310)
+        self.window.geometry('560x390')
+        self.window.minsize(480, 380)
         self.window.protocol('WM_DELETE_WINDOW', self.close)
 
         self.key_var = tk.StringVar(value='')
         self.show_key_var = tk.BooleanVar(value=False)
         self.key_var.trace_add('write', self._on_key_edited)
 
-        body = tk.Frame(self.window, background=PAPER, padx=16, pady=14)
+        body = tk.Frame(self.window, background=PAPER, padx=16, pady=12)
         body.pack(fill='both', expand=True)
 
         tk.Label(
-            body, text='OpenAI / Gemini（検証用）APIキー設定',
+            body, text='OpenAI APIキー設定（必須）',
             font=('Yu Gothic UI', 12, 'bold'), background=PAPER, foreground=INK,
             anchor='w',
         ).pack(fill='x')
 
-        # API入力前に外部送信と利用料（従量課金）を明記
+        # API入力前に外部送信・従量課金・自動送信しない旨を明記
         fee_box = tk.Frame(
             body, background=WARN_BG, highlightbackground=WARN_EDGE,
-            highlightthickness=1, padx=10, pady=7,
+            highlightthickness=1, padx=10, pady=6,
         )
-        fee_box.pack(fill='x', pady=(8, 10))
+        fee_box.pack(fill='x', pady=(8, 9))
         self.fee_label = tk.Label(
             fee_box,
             text=(
-                'AI解析を使うと原稿画像が接続先（OpenAI または Google Gemini）へ外部送信され、'
-                'APIのAI利用料（従量課金・複数ページTIFFはページごと）がかかります。'
-                'キーは保存しません。接続変更・解除で待機中のAI送信も止まります。'
+                '分離する原稿はOpenAIに外部送信し、'
+                'API利用料がかかります（従量課金、複数ページTIFFはページごと）。'
+                '接続だけでは画像は自動送信されません。キーはアプリ終了時に破棄します。'
             ),
             font=('Yu Gothic UI', 8), background=WARN_BG, foreground=WARN_INK,
             anchor='w', justify='left', wraplength=425,
@@ -237,7 +240,7 @@ class ApiKeyDialog:
         self.fee_label.pack(fill='x')
 
         tk.Label(
-            body, text='APIキー（OpenAI / Gemini 共通・1欄）',
+            body, text='OpenAI APIキー',
             font=('Yu Gothic UI', 9, 'bold'), background=PAPER, foreground=INK,
             anchor='w',
         ).pack(fill='x')
@@ -275,7 +278,7 @@ class ApiKeyDialog:
         )
         self.provider_badge.pack(side='left')
         self.detect_hint = tk.Label(
-            detect_row, text='sk- はOpenAI、AIza / AQ. はGemini として仮判定します',
+            detect_row, text='sk- で始まる OpenAI APIキーのみ対応（非対応キーは送信しません）',
             font=('Yu Gothic UI', 8), background=PAPER, foreground=MUTED,
             anchor='w',
         )
@@ -299,7 +302,7 @@ class ApiKeyDialog:
 
         self.status_label = tk.Label(
             body,
-            text=initial_notice or 'キーを貼り付けると自動で接続確認し、認識成功でこの窓だけ自動で閉じます。',
+            text=initial_notice or '貼り付けると接続を確認し、成功するとこの窓が閉じます。',
             font=('Yu Gothic UI', 8), background=PAPER,
             foreground=WARN_INK if initial_notice else SUBTLE,
             anchor='w', justify='left', wraplength=440,
@@ -355,7 +358,7 @@ class ApiKeyDialog:
     def _on_paste(self, _event=None):
         if self.closed:
             return
-        # 貼付け直後の値反映後にデバウンス検証を走らせる
+        # 貼付け直後の値反映後にデバウンス検証を走らせる（非対応キーは送信しない）
         self._pasted = True
         self.window.after(10, self._schedule_after_paste)
 
@@ -364,6 +367,10 @@ class ApiKeyDialog:
             return
         key = self.current_key()
         if not key or key == self._inflight_key or key == self._last_failed_key:
+            return
+        kind, _ = detect_api_provider(key)
+        if kind != 'openai':
+            self._pasted = False
             return
         self._schedule_debounce(self.verify_token)
 
@@ -379,10 +386,10 @@ class ApiKeyDialog:
             self._last_failed_key = None
 
         provider, badge_text = detect_api_provider(key)
-        if provider in ('openai', 'gemini'):
+        if provider == 'openai':
             self.provider_badge.configure(text=badge_text, background=ACCENT_SOFT, foreground=ACCENT)
-        elif provider == 'unknown':
-            self.provider_badge.configure(text=badge_text, background=WARN_BG, foreground=WARN_INK)
+        elif provider == 'unsupported':
+            self.provider_badge.configure(text=badge_text, background=ERR_BG, foreground=ERR_INK)
         else:
             self.provider_badge.configure(text=badge_text, background=PANEL, foreground=SUBTLE)
 
@@ -390,7 +397,7 @@ class ApiKeyDialog:
             self._pasted = False
             self._set_confirm_enabled(False)
             self.status_label.configure(
-                text='キーを貼り付けると自動で接続確認し、認識成功でこの窓だけ自動で閉じます。',
+                text='貼り付けると接続を確認し、成功するとこの窓が閉じます。',
                 foreground=SUBTLE,
             )
             return
@@ -398,16 +405,20 @@ class ApiKeyDialog:
         if key == self._inflight_key:
             self.verify_token = self._inflight_token
         self._set_confirm_enabled(key != self._inflight_key)
-        should_auto = self._pasted or (
-            provider in ('openai', 'gemini') and len(key) >= AUTO_VERIFY_MIN_LEN
+
+        if provider == 'unsupported':
+            self._pasted = False
+            self.status_label.configure(
+                text='非対応のキーです。OpenAI APIキー（sk- で始まるキー）を入力してください。送信しません。',
+                foreground=ERR_INK,
+            )
+            return
+
+        should_auto = (self._pasted and len(key) >= AUTO_VERIFY_MIN_LEN) or (
+            provider == 'openai' and len(key) >= AUTO_VERIFY_MIN_LEN
         )
         if should_auto and key != self._inflight_key and key != self._last_failed_key:
             self._schedule_debounce(token)
-        elif provider == 'unknown':
-            self.status_label.configure(
-                text='先頭形式から判別不可（仮判定）です。「確定して接続確認」で検証できます。',
-                foreground=WARN_INK,
-            )
         else:
             self.status_label.configure(
                 text='入力完了後、自動で接続確認します。「確定して接続確認」からも実行できます。',
@@ -444,7 +455,16 @@ class ApiKeyDialog:
             return
         key = self.current_key()
         if not key:
-            self.status_label.configure(text='APIキーを入力してください。', foreground=WARN_INK)
+            self.status_label.configure(text='OpenAI APIキーを入力してください。', foreground=WARN_INK)
+            return
+        # 非対応キー・形式不正は外部送信せずローカルでエラーにする
+        try:
+            cloud.provider(key)
+        except ValueError as error:
+            self._last_failed_key = key
+            self._set_confirm_enabled(True)
+            safe_message = scrub_secret(error, key)
+            self.status_label.configure(text=f'接続確認に失敗しました：{safe_message}', foreground=ERR_INK)
             return
         # 同一キーの重複送信を防止
         if self._inflight_key == key:
@@ -459,7 +479,7 @@ class ApiKeyDialog:
         self._inflight_key = key
         self._inflight_token = token
         self._set_confirm_enabled(False)
-        self.status_label.configure(text='接続先を検証しています…', foreground=ACCENT)
+        self.status_label.configure(text='OpenAI 接続先を検証しています…', foreground=ACCENT)
 
         def worker():
             try:
@@ -469,7 +489,7 @@ class ApiKeyDialog:
                 else:
                     self.owner.events.put((
                         'verify_err', token, key,
-                        '対応する接続先（OpenAI / Gemini）として認識できませんでした。',
+                        'OpenAI として認識できませんでした。OpenAI APIキーをご確認ください。',
                     ))
             except Exception as error:
                 raw_message = str(error) or type(error).__name__
@@ -523,10 +543,10 @@ class DropWindow:
         self.root.configure(background=PAPER)
         screen_w = self.root.winfo_screenwidth()
         screen_h = self.root.winfo_screenheight()
-        init_w = min(710, max(500, screen_w - 60)) if screen_w > 0 else 650
-        init_h = min(676, max(510, screen_h - 90)) if screen_h > 0 else 610
+        init_w = min(700, max(500, screen_w - 60)) if screen_w > 0 else 650
+        init_h = min(660, max(520, screen_h - 90)) if screen_h > 0 else 610
         self.root.geometry(f'{init_w}x{init_h}')
-        self.root.minsize(620, min(635, init_h))
+        self.root.minsize(600, min(600, init_h))
 
         self.verify_fn = verify_key if verify_fn is None else verify_fn
         self.verify_debounce_ms = verify_debounce_ms
@@ -542,31 +562,34 @@ class DropWindow:
         self.current_job = None
         self.current_progress = ''
 
-        # 検証済みAPI接続情報（メモリ内のみ・永続化しない）
+        # 検証済みOpenAI接続情報（メモリ内のみ・永続化しない）
         self.verified_provider = None
         self.verified_api_key = ''
         self.key_dialog = None
         self._verify_seq = 0
         self._stop_ai = Event()
+        self._tools_unlocked = False
 
         self.format_vars = {
             key: tk.BooleanVar(value=(key in DEFAULT_FORMATS))
             for key, _ in FORMAT_SPECS
         }
-        self.use_ai_var = tk.BooleanVar(value=False)
 
         self._build_ui()
+        self.bridge = Bridge(self, IMAGE_SUFFIXES)
         self.update_ai_state()
         self.update_format_summary()
 
         Thread(target=self.work, daemon=True).start()
-        self.root.after(100, self.poll)
+        self.poll_timer = self.root.after(100, self.poll)
+        # 初回起動時にOpenAI APIキー設定窓を自動で開く
+        self.open_api_dialog()
 
     def _build_ui(self):
-        body = tk.Frame(self.root, background=PAPER, padx=18, pady=12)
+        body = tk.Frame(self.root, background=PAPER, padx=16, pady=10)
         body.pack(fill='both', expand=True)
 
-        # ヘッダー：アプリ名・正式版バージョン・最大の売り・マニュアル取得
+        # ヘッダー：アプリ名・版番号・概要・マニュアル取得
         header = tk.Frame(body, background=PAPER)
         header.pack(side='top', fill='x')
         header_left = tk.Frame(header, background=PAPER)
@@ -575,7 +598,7 @@ class DropWindow:
         title_row = tk.Frame(header_left, background=PAPER)
         title_row.pack(fill='x')
         title_label = tk.Label(
-            title_row, text='CLIP Drop', font=('Segoe UI', 19, 'bold'),
+            title_row, text='CLIP Drop', font=('Segoe UI', 18, 'bold'),
             background=PAPER, foreground=INK, anchor='w',
         )
         title_label.pack(side='left')
@@ -587,18 +610,48 @@ class DropWindow:
 
         self.tagline = tk.Label(
             header_left,
-            text='1枚に統合された漫画から、吹き出しと台詞を分離',
+            text='1枚に統合された漫画から、OpenAI解析で吹き出しと台詞を分離',
             font=('Yu Gothic UI', 9), background=PAPER, foreground=SUBTLE,
             anchor='w', justify='left', wraplength=480,
         )
-        self.tagline.pack(fill='x', pady=(2, 0))
+        self.tagline.pack(fill='x', pady=(1, 0))
 
-        tk.Button(
+        self.manual_btn = tk.Button(
             header, text='マニュアル取得', command=self.open_manual,
-            font=('Yu Gothic UI', 9), foreground=ACCENT, background=CARD,
+            font=('Yu Gothic UI', 9), foreground=DISABLED_FG, background=DISABLED_BG,
             activebackground=ACCENT_SOFT, activeforeground=ACCENT_ACTIVE,
-            relief='solid', bd=1, padx=9, pady=3, cursor='hand2',
-        ).pack(side='right', anchor='n', pady=(3, 0))
+            disabledforeground=DISABLED_FG, relief='solid', bd=1, padx=9, pady=2,
+            state='disabled',
+        )
+        self.manual_btn.pack(side='right', anchor='n', pady=(2, 0))
+
+        # 1行3つのツールボタン：更新確認・MCP接続・MCP切断
+        tools_row = tk.Frame(body, background=PAPER)
+        tools_row.pack(side='top', fill='x', pady=(6, 0))
+        self.update_btn = tk.Button(
+            tools_row, text='更新を確認', command=lambda: check_update(self, APP_VERSION[1:]),
+            font=('Yu Gothic UI', 8, 'bold'), background=DISABLED_BG,
+            foreground=DISABLED_FG, activebackground=ACCENT_SOFT,
+            activeforeground=ACCENT_ACTIVE, disabledforeground=DISABLED_FG,
+            relief='solid', bd=1, padx=10, pady=2, state='disabled',
+        )
+        self.update_btn.pack(side='left')
+        self.mcp_connect_btn = tk.Button(
+            tools_row, text='MCP接続',
+            font=('Yu Gothic UI', 8, 'bold'), background=DISABLED_BG,
+            foreground=DISABLED_FG, activebackground=ACCENT_SOFT,
+            activeforeground=ACCENT_ACTIVE, disabledforeground=DISABLED_FG,
+            relief='solid', bd=1, padx=10, pady=2, state='disabled',
+        )
+        self.mcp_connect_btn.pack(side='left', padx=(6, 0))
+        self.mcp_disconnect_btn = tk.Button(
+            tools_row, text='MCP切断',
+            font=('Yu Gothic UI', 8, 'bold'), background=DISABLED_BG,
+            foreground=DISABLED_FG, activebackground=PANEL,
+            activeforeground=INK, disabledforeground=DISABLED_FG,
+            relief='solid', bd=1, padx=10, pady=2, state='disabled',
+        )
+        self.mcp_disconnect_btn.pack(side='left', padx=(6, 0))
 
         # 下部フッターを先に固定配置し、縦768pxやリサイズ時でも操作ボタンを隠さない
         footer = tk.Frame(body, background=PAPER)
@@ -606,40 +659,40 @@ class DropWindow:
 
         status_box = tk.Frame(
             footer, background=CARD, highlightbackground=EDGE,
-            highlightthickness=1, padx=10, pady=7,
+            highlightthickness=1, padx=10, pady=6,
         )
         status_box.pack(fill='x')
         self.status = tk.Label(
             status_box,
-            text='原稿の隣に保存。大判はレイヤーを縮小（CLIPあり1,600万／ほか3,200万画素）。TIFFは原寸。',
-            font=('Yu Gothic UI', 9), foreground=SUBTLE, background=CARD,
+            text='OpenAI APIキーを接続するまで全機能をロックしています。「APIキー設定…」から接続してください。',
+            font=('Yu Gothic UI', 9), foreground=WARN_INK, background=CARD,
             anchor='w', justify='left', wraplength=580,
         )
         self.status.pack(fill='x')
 
         actions = tk.Frame(footer, background=PAPER)
-        actions.pack(fill='x', pady=(8, 0))
+        actions.pack(fill='x', pady=(6, 0))
         self.folder = tk.Button(
             actions, text='結果フォルダーを開く', command=self.open_folder,
             font=('Yu Gothic UI', 9, 'bold'), background=DISABLED_BG,
             foreground=DISABLED_FG, activebackground=ACCENT_ACTIVE,
             activeforeground='white', disabledforeground=DISABLED_FG,
-            padx=12, pady=4, state='disabled', relief='flat',
+            padx=12, pady=3, state='disabled', relief='flat',
         )
         self.folder.pack(side='left')
         self.error = tk.Button(
             actions, text='エラーの詳細', command=self.show_error,
             font=('Yu Gothic UI', 9), background=PAPER, foreground=MUTED,
             activebackground=ERR_BG, activeforeground=ERR_INK,
-            disabledforeground=MUTED, padx=10, pady=4,
+            disabledforeground=MUTED, padx=10, pady=3,
             state='disabled', relief='flat',
         )
         self.error.pack(side='right')
 
-        # 上部設定カード：漫画画像用の出力形式とAI解析（接続先＋変更ボタン）
+        # 上部設定カード：漫画画像用の出力形式とOpenAI接続状態
         settings_card = tk.Frame(
             body, background=CARD, highlightbackground=EDGE,
-            highlightthickness=1, padx=12, pady=9,
+            highlightthickness=1, padx=12, pady=8,
         )
         settings_card.pack(side='top', fill='x', pady=(6, 0))
 
@@ -655,7 +708,7 @@ class DropWindow:
         ).pack(side='right')
 
         fmt_row = tk.Frame(settings_card, background=CARD)
-        fmt_row.pack(fill='x', pady=(4, 0))
+        fmt_row.pack(fill='x', pady=(3, 0))
         self.format_checks = {}
         for key, label in FORMAT_SPECS:
             cb = tk.Checkbutton(
@@ -663,136 +716,126 @@ class DropWindow:
                 command=lambda k=key: self.on_format_toggle(k),
                 font=('Segoe UI', 10, 'bold'), background=CARD,
                 activebackground=CARD, foreground=INK, activeforeground=INK,
-                selectcolor='#FFFFFF', padx=4, cursor='hand2',
+                disabledforeground=MUTED, selectcolor='#FFFFFF', padx=4,
+                state='disabled',
             )
             cb.pack(side='left', padx=(0, 12))
             self.format_checks[key] = cb
 
         self.format_hint = tk.Label(
-            fmt_row, text='1形式以上を選択',
+            fmt_row, text='API接続後に選択可能',
             font=('Yu Gothic UI', 8), background=CARD, foreground=SUBTLE,
             anchor='e',
         )
         self.format_hint.pack(side='right')
 
-        tk.Frame(settings_card, background=EDGE, height=1).pack(fill='x', pady=(4, 4))
+        tk.Frame(settings_card, background=EDGE, height=1).pack(fill='x', pady=(4, 5))
 
-        ai_header = tk.Frame(settings_card, background=CARD)
-        ai_header.pack(fill='x')
-        self.ai_check = tk.Checkbutton(
-            ai_header, text='AI解析を使う（OpenAI 正式 / Gemini 検証用）',
-            variable=self.use_ai_var, command=self.on_ai_toggle,
-            font=('Yu Gothic UI', 9, 'bold'), background=CARD,
-            activebackground=CARD, foreground=INK, activeforeground=INK,
-            selectcolor='#FFFFFF', cursor='hand2',
-        )
-        self.ai_check.pack(side='left')
-        self.ai_mode_badge = tk.Label(
-            ai_header, text='ローカル自動分離',
-            font=('Yu Gothic UI', 8, 'bold'), background=ACCENT_SOFT,
-            foreground=ACCENT, padx=7, pady=1,
-        )
-        self.ai_mode_badge.pack(side='right')
-
-        # 接続先表示と変更ボタンをメイン画面に配置
+        # OpenAI接続先表示と設定/再設定・解除ボタン（APIキー設定ボタンは未接続でも常に有効）
         conn_row = tk.Frame(settings_card, background=CARD)
-        conn_row.pack(fill='x', pady=(6, 0))
+        conn_row.pack(fill='x')
         tk.Label(
-            conn_row, text='AI接続先：',
-            font=('Yu Gothic UI', 9), background=CARD, foreground=SUBTLE,
+            conn_row, text='接続先：',
+            font=('Yu Gothic UI', 9, 'bold'), background=CARD, foreground=INK,
         ).pack(side='left')
         self.connection_badge = tk.Label(
-            conn_row, text='未接続',
-            font=('Yu Gothic UI', 9, 'bold'), background=PANEL,
-            foreground=SUBTLE, padx=8, pady=1,
+            conn_row, text='未接続（ロック中）',
+            font=('Yu Gothic UI', 8, 'bold'), background=WARN_BG,
+            foreground=WARN_INK, padx=8, pady=1,
         )
         self.connection_badge.pack(side='left', padx=(4, 0))
+        self.ai_mode_badge = tk.Label(
+            conn_row, text='API未接続（全機能ロック）',
+            font=('Yu Gothic UI', 8, 'bold'), background=WARN_BG,
+            foreground=WARN_INK, padx=7, pady=1,
+        )
+        self.ai_mode_badge.pack(side='left', padx=(6, 0))
 
         self.disconnect_btn = tk.Button(
             conn_row, text='解除', command=self.disconnect_api,
-            font=('Yu Gothic UI', 8), background=CARD, foreground=SUBTLE,
-            activebackground=PANEL, relief='groove', padx=7, pady=1,
-            state='disabled',
+            font=('Yu Gothic UI', 8), background=CARD, foreground=MUTED,
+            activebackground=PANEL, disabledforeground=MUTED,
+            relief='groove', padx=7, pady=1, state='disabled',
         )
         self.disconnect_btn.pack(side='right')
         self.change_key_btn = tk.Button(
             conn_row, text='APIキー設定…', command=self.open_api_dialog,
-            font=('Yu Gothic UI', 8, 'bold'), background=PAPER, foreground=ACCENT,
-            activebackground=ACCENT_SOFT, activeforeground=ACCENT_ACTIVE,
-            relief='solid', bd=1, padx=9, pady=2, cursor='hand2',
+            font=('Yu Gothic UI', 8, 'bold'), background=ACCENT, foreground='white',
+            activebackground=ACCENT_ACTIVE, activeforeground='white',
+            relief='flat', padx=10, pady=2, cursor='hand2',
         )
         self.change_key_btn.pack(side='right', padx=(0, 6))
 
         self.ai_notice_frame = tk.Frame(
-            settings_card, background=PANEL, highlightbackground=EDGE,
+            settings_card, background=WARN_BG, highlightbackground=WARN_EDGE,
             highlightthickness=1, padx=8, pady=5,
         )
-        self.ai_notice_frame.pack(fill='x', pady=(7, 0))
+        self.ai_notice_frame.pack(fill='x', pady=(6, 0))
         self.ai_notice = tk.Label(
             self.ai_notice_frame, text='',
-            font=('Yu Gothic UI', 8), background=PANEL, foreground=SUBTLE,
+            font=('Yu Gothic UI', 8), background=WARN_BG, foreground=WARN_INK,
             anchor='w', justify='left', wraplength=560,
         )
         self.ai_notice.pack(fill='x')
 
         # 中央ドロップエリア（伸縮領域）
         self.drop_area = tk.Frame(
-            body, background=PANEL, highlightbackground=DROP_EDGE,
+            body, background=PANEL_LOCKED, highlightbackground=EDGE,
             highlightcolor=ACCENT, highlightthickness=1, padx=14, pady=6,
         )
         self.drop_area.pack(side='top', fill='both', expand=True, pady=(6, 0))
 
         self.clip_note = tk.Label(
             self.drop_area,
-            text='.clip 入力は常にオフラインで SVG・PSD・PNG を保存',
-            font=('Yu Gothic UI', 8), background=PANEL, foreground=SUBTLE,
+            text='.clip 入力（SVG・PSD・PNG保存）も OpenAI API 接続後に利用できます',
+            font=('Yu Gothic UI', 8), background=PANEL_LOCKED, foreground=MUTED,
             justify='center', wraplength=560,
         )
         self.clip_note.pack(side='bottom', fill='x')
         self.format_spec_note = tk.Label(
             self.drop_area,
-            text='TIFFは全ページ（AI料金はページごと）　アニメは先頭のみ　PSDは合成画像',
-            font=('Yu Gothic UI', 8), background=PANEL, foreground=SUBTLE,
+            text='TIFFは全ページ（AI解析時はページごとに課金）　アニメは先頭のみ　PSDは合成画像',
+            font=('Yu Gothic UI', 8), background=PANEL_LOCKED, foreground=MUTED,
             justify='center', wraplength=560,
         )
         self.format_spec_note.pack(side='bottom', fill='x', pady=(0, 2))
         route_divider = tk.Frame(self.drop_area, background=EDGE, height=1)
-        route_divider.pack(side='bottom', fill='x', pady=(8, 6))
+        route_divider.pack(side='bottom', fill='x', pady=(6, 5))
 
-        center = tk.Frame(self.drop_area, background=PANEL)
+        center = tk.Frame(self.drop_area, background=PANEL_LOCKED)
         center.pack(expand=True, fill='x')
 
-        drop_title = tk.Label(
+        self.drop_title = tk.Label(
             center, text='漫画画像 または .clip をここにドロップ',
-            font=('Yu Gothic UI', 14, 'bold'), background=PANEL, foreground=INK,
+            font=('Yu Gothic UI', 13, 'bold'), background=PANEL_LOCKED, foreground=MUTED,
         )
-        drop_title.pack()
+        self.drop_title.pack()
 
         self.drop_subtitle = tk.Label(
             center, text='',
-            font=('Yu Gothic UI', 9), background=PANEL, foreground=SUBTLE,
+            font=('Yu Gothic UI', 9), background=PANEL_LOCKED, foreground=MUTED,
             justify='center', wraplength=540,
         )
         self.drop_subtitle.pack(pady=(1, 5))
 
-        select_btn = tk.Button(
+        self.select_btn = tk.Button(
             center, text='ファイルを選ぶ…', command=self.select,
-            font=('Yu Gothic UI', 9, 'bold'), foreground=ACCENT, background=CARD,
+            font=('Yu Gothic UI', 9, 'bold'), foreground=DISABLED_FG, background=DISABLED_BG,
             activebackground=ACCENT_SOFT, activeforeground=ACCENT_ACTIVE,
-            relief='solid', bd=1, padx=14, pady=4, cursor='hand2',
+            disabledforeground=DISABLED_FG, relief='solid', bd=1,
+            padx=14, pady=3, state='disabled',
         )
-        select_btn.pack()
-        self.select_btn = select_btn
+        self.select_btn.pack()
 
         self.drop_surface_widgets = (
-            self.drop_area, center, drop_title, self.drop_subtitle,
+            self.drop_area, center, self.drop_title, self.drop_subtitle,
             self.format_spec_note, self.clip_note,
         )
         self.drop_widgets = (
             body, header, header_left, title_row, title_label, version_badge,
-            self.tagline, self.drop_area, center, drop_title, self.drop_subtitle,
-            select_btn, route_divider, self.format_spec_note, self.clip_note,
-            footer, status_box, self.status,
+            self.tagline, tools_row, self.drop_area, center, self.drop_title,
+            self.drop_subtitle, self.select_btn, route_divider,
+            self.format_spec_note, self.clip_note, footer, status_box, self.status,
         )
         for widget in self.drop_widgets:
             widget.drop_target_register(DND_FILES)
@@ -803,7 +846,7 @@ class DropWindow:
         body.bind('<Configure>', self._update_wraplengths)
 
     def _update_wraplengths(self, event):
-        body_w = max(300, event.width - 36)
+        body_w = max(300, event.width - 32)
         card_w = max(260, body_w - 28)
         drop_w = max(260, body_w - 32)
         self.tagline.configure(wraplength=max(200, body_w - 130))
@@ -825,43 +868,38 @@ class DropWindow:
         return tuple(key for key, _ in FORMAT_SPECS if self.format_vars[key].get())
 
     def on_format_toggle(self, toggled_key):
-        """出力形式の未選択を防ぎ、ドロップ枠の説明を同期する。"""
-        if not self.selected_formats():
+        """出力形式の未選択を防ぎ、ドロップ枠の説明を同期する（API接続後のみ有効）。"""
+        if not self.is_api_connected():
+            return
+        empty_blocked = not self.selected_formats()
+        if empty_blocked:
             self.format_vars[toggled_key].set(True)
+        self.update_ai_state()
+        if empty_blocked:
             self.format_hint.configure(text='出力形式は1つ以上選んでください', foreground=WARN_INK)
         else:
             self.format_hint.configure(text='1形式以上を選択', foreground=SUBTLE)
-        self.update_ai_state()
         self.update_format_summary()
 
     def update_format_summary(self):
         labels = format_labels(self.selected_formats())
+        if not self.is_api_connected():
+            self.drop_subtitle.configure(
+                text='OpenAI APIキーを接続すると利用できます（.clip・TIFF・D&Dを含めロック中）'
+            )
+            return
         if self.selected_formats() == ('tiff',):
-            mode = '原寸の統合画像をローカルで'
-        elif not self.use_ai_var.get():
-            mode = 'ローカル自動分離で'
-        elif self.is_api_connected():
-            mode = f'{self.verified_provider} AI解析で'
+            mode = 'TIFF単独（原寸・API課金なし）で '
         else:
-            mode = 'API接続後に'
-        self.drop_subtitle.configure(
-            text=f'{mode}{labels} を保存'
-        )
+            mode = 'OpenAIで解析し、'
+        self.drop_subtitle.configure(text=f'{mode}{labels} を保存')
 
     def stop_ai(self):
         self._stop_ai.set()
         self._stop_ai = Event()
 
-    def on_ai_toggle(self):
-        if not self.use_ai_var.get():
-            self.stop_ai()
-        self.update_ai_state()
-        self.update_format_summary()
-        if self.use_ai_var.get() and self.selected_formats() != ('tiff',) and not self.is_api_connected():
-            self.open_api_dialog()
-
     def open_api_dialog(self, initial_notice=''):
-        """共通のAPIキー設定ダイアログを1つだけ開く（既存なら前面へ）。"""
+        """OpenAI APIキー設定ダイアログを1つだけ開く（既存なら前面へ）。"""
         if self.key_dialog is not None and not self.key_dialog.closed:
             if initial_notice:
                 self.key_dialog.set_notice(initial_notice, is_warning=True)
@@ -876,87 +914,154 @@ class DropWindow:
         return self.key_dialog
 
     def on_api_connected(self, provider, api_key):
-        """検証成功した接続先とキーをメモリ上へ反映する。"""
+        """検証成功したOpenAI接続先とキーをメモリ上へ反映し、全機能を解放する（自動送信はしない）。"""
+        if provider not in VALID_PROVIDERS or not api_key:
+            return
+        was_connected = self.is_api_connected()
+        self.bridge.disconnect()
         self.stop_ai()
         self.verified_provider = provider
         self.verified_api_key = api_key
         self.update_ai_state()
         self.update_format_summary()
+        if not was_connected and not self.active and not self.finished and not self.failed:
+            self.status.configure(
+                text='OpenAI接続済み。原稿の隣に保存。大判はレイヤーを縮小（CLIPあり1,600万／ほか3,200万画素）。TIFFは原寸。',
+                foreground=SUBTLE,
+            )
 
     def on_api_dialog_closed(self, dialog):
         if self.key_dialog is dialog:
             self.key_dialog = None
 
     def disconnect_api(self):
-        """API接続を解除し、未送信のリクエストを止める。"""
+        """OpenAI API接続を解除し、待機中のAI送信を止めて全機能を再ロックする。"""
+        self.bridge.disconnect()
         self.stop_ai()
         self.verified_provider = None
         self.verified_api_key = ''
-        self.use_ai_var.set(False)
         self.update_ai_state()
         self.update_format_summary()
+        if not self.active:
+            self.status.configure(
+                text='OpenAI API接続を解除し、全機能をロックしました。再開するには「APIキー設定…」から接続してください。',
+                foreground=WARN_INK,
+            )
+
+    def _set_button_style(self, button, enabled, bg_on, fg_on, bg_off=DISABLED_BG, fg_off=DISABLED_FG):
+        if enabled:
+            button.configure(state='normal', background=bg_on, foreground=fg_on, cursor='hand2')
+        else:
+            button.configure(state='disabled', background=bg_off, foreground=fg_off, cursor='')
 
     def update_ai_state(self):
-        """AI解析チェックと接続状態に応じてメイン画面の表示を更新する。"""
-        use_ai = self.use_ai_var.get() and self.selected_formats() != ('tiff',)
+        """OpenAI接続状態に応じて全機能のロック／解放と案内表示を更新する。"""
         connected = self.is_api_connected()
+        tiff_only = self.selected_formats() == ('tiff',)
+
+        # 全機能ロック制御（未接続時は APIキー設定… とウィンドウ閉じ以外すべて非活性）
+        for cb in self.format_checks.values():
+            cb.configure(
+                state='normal' if connected else 'disabled',
+                cursor='hand2' if connected else '',
+            )
+        self._set_button_style(self.manual_btn, connected, CARD, ACCENT)
+        self._set_button_style(self.select_btn, connected, CARD, ACCENT)
+        self._set_button_style(self.update_btn, connected and not getattr(self, 'checking', False), CARD, ACCENT)
+        self._set_folder_enabled(connected and self.latest is not None)
+        self._set_error_enabled(connected and bool(self.latest_error))
 
         if connected:
-            self.connection_badge.configure(
-                text=('Gemini 検証用' if self.verified_provider=='Gemini' else 'OpenAI')+'（接続済み）',
-                background=ACCENT_SOFT, foreground=ACCENT,
-            )
-            self.change_key_btn.configure(text='変更')
-            self.disconnect_btn.configure(state='normal', foreground=SUBTLE, cursor='hand2')
+            if not self._tools_unlocked:
+                # OpenAI接続直後の初期状態：MCP接続を有効、MCP切断を無効
+                self._set_button_style(self.mcp_connect_btn, True, CARD, ACCENT)
+                self._set_button_style(self.mcp_disconnect_btn, False, CARD, SUBTLE)
+                self._tools_unlocked = True
         else:
-            self.connection_badge.configure(
-                text='未接続',
-                background=WARN_BG if use_ai else PANEL,
-                foreground=WARN_INK if use_ai else SUBTLE,
-            )
-            self.change_key_btn.configure(text='APIキー設定…')
-            self.disconnect_btn.configure(state='disabled', foreground=MUTED, cursor='')
+            self._tools_unlocked = False
+            self._set_button_style(self.mcp_connect_btn, False, CARD, ACCENT)
+            self._set_button_style(self.mcp_disconnect_btn, False, CARD, SUBTLE)
 
-        if not use_ai:
-            self.ai_mode_badge.configure(
-                text=('ローカル原寸保存' if self.selected_formats()==('tiff',) else 'ローカル自動分離'), background=ACCENT_SOFT, foreground=ACCENT,
-            )
-            self.ai_notice_frame.configure(background=PANEL, highlightbackground=EDGE)
-            self.ai_notice.configure(
-                text=('TIFFのみはAIを使用せず、全ページを原寸で保存します。' if self.selected_formats()==('tiff',) else '原稿の送信なし。台詞は仮文字「要確認」、背景は周囲の色で補います。'),
-                background=PANEL, foreground=SUBTLE,
-            )
-            return
+        # ドロップエリアの見た目（ロック時／解放時）
+        drop_bg = PANEL if connected else PANEL_LOCKED
+        self.drop_area.configure(
+            background=drop_bg,
+            highlightbackground=DROP_EDGE if connected else EDGE,
+            highlightthickness=1,
+        )
+        for widget in self.drop_surface_widgets:
+            widget.configure(background=drop_bg)
+        self.drop_title.configure(foreground=INK if connected else MUTED)
+        self.drop_subtitle.configure(foreground=SUBTLE if connected else MUTED)
+        self.format_spec_note.configure(foreground=SUBTLE if connected else MUTED)
+        self.clip_note.configure(foreground=SUBTLE if connected else MUTED)
 
         if connected:
-            dest = provider_destination_label(self.verified_provider)
-            self.ai_mode_badge.configure(
-                text='外部送信・従量課金', background=WARN_BG, foreground=WARN_INK,
+            self.format_hint.configure(text='1形式以上を選択', foreground=SUBTLE)
+            self.connection_badge.configure(
+                text='OpenAI（接続済み）', background=ACCENT_SOFT, foreground=ACCENT,
             )
-            self.ai_notice_frame.configure(background=WARN_BG, highlightbackground=WARN_EDGE)
-            self.ai_notice.configure(
-                text=(
-                    f'原稿画像を {dest} へ外部送信します。{self.verified_provider} のAI利用料'
-                    '（従量課金・複数ページTIFFはページごと）がかかります。'
-                ),
-                background=WARN_BG, foreground=WARN_INK,
+            self.change_key_btn.configure(
+                text='APIキー再設定…', background=PAPER, foreground=ACCENT,
+                activebackground=ACCENT_SOFT, activeforeground=ACCENT_ACTIVE,
+                relief='solid', bd=1, state='normal', cursor='hand2',
             )
+            self.disconnect_btn.configure(
+                state='normal', foreground=SUBTLE, background=CARD, cursor='hand2',
+            )
+            if tiff_only:
+                self.ai_mode_badge.configure(
+                    text='TIFF単独（API課金なし）', background=ACCENT_SOFT, foreground=ACCENT,
+                )
+                self.ai_notice_frame.configure(background=PANEL, highlightbackground=EDGE)
+                self.ai_notice.configure(
+                    text='OpenAI接続済み。TIFF単独は原寸の統合画像をローカルで保存します（この形式のみAPI送信・課金なし）。',
+                    background=PANEL, foreground=SUBTLE,
+                )
+            else:
+                dest = provider_destination_label(self.verified_provider)
+                self.ai_mode_badge.configure(
+                    text='外部送信・従量課金', background=WARN_BG, foreground=WARN_INK,
+                )
+                self.ai_notice_frame.configure(background=WARN_BG, highlightbackground=WARN_EDGE)
+                self.ai_notice.configure(
+                    text=(
+                        f'原稿画像を {dest} へ外部送信して吹き出し・台詞・背景を分離します。'
+                        f'{dest} のAPI利用料がかかります（従量課金、複数ページTIFFはページごと）。'
+                        '接続だけでは自動送信しません。'
+                    ),
+                    background=WARN_BG, foreground=WARN_INK,
+                )
             return
 
+        # 未接続ロック中
+        self.format_hint.configure(text='API接続後に選択可能', foreground=MUTED)
+        self.connection_badge.configure(
+            text='未接続（ロック中）', background=WARN_BG, foreground=WARN_INK,
+        )
         self.ai_mode_badge.configure(
-            text='API未接続（送信停止）', background=WARN_BG, foreground=WARN_INK,
+            text='API未接続（全機能ロック）', background=WARN_BG, foreground=WARN_INK,
+        )
+        self.change_key_btn.configure(
+            text='APIキー設定…', background=ACCENT, foreground='white',
+            activebackground=ACCENT_ACTIVE, activeforeground='white',
+            relief='flat', bd=0, state='normal', cursor='hand2',
+        )
+        self.disconnect_btn.configure(
+            state='disabled', foreground=MUTED, background=CARD, cursor='',
         )
         self.ai_notice_frame.configure(background=WARN_BG, highlightbackground=WARN_EDGE)
         self.ai_notice.configure(
             text=(
-                '「APIキー設定…」から接続してください。'
-                '接続後のAI解析は原稿を送信し、料金がかかります。'
+                'OpenAI専用アプリです。OpenAI APIキーを接続するまで全機能をロックしています。'
+                '「APIキー設定…」から接続してください（接続後に画像を投入すると OpenAI へ外部送信され、'
+                'API利用料・複数ページTIFFはページごとにかかります。接続だけでは自動送信しません）。'
             ),
             background=WARN_BG, foreground=WARN_INK,
         )
 
     def _set_folder_enabled(self, enabled):
-        if enabled:
+        if enabled and self.is_api_connected():
             self.folder.configure(
                 state='normal', background=ACCENT, foreground='white', cursor='hand2',
             )
@@ -966,7 +1071,7 @@ class DropWindow:
             )
 
     def _set_error_enabled(self, enabled):
-        if enabled:
+        if enabled and self.is_api_connected():
             self.error.configure(
                 state='normal', background=ERR_BG, foreground=ERR_INK, cursor='hand2',
             )
@@ -985,36 +1090,52 @@ class DropWindow:
         line2 = self.current_progress or '変換中…'
         self.status.configure(text=f'{line1}\n{line2}', foreground=INK)
 
-    def _notify_api_required(self, blocked_count):
-        """API未接続時に漫画画像の自動送信を止め、進行中の変換を保ったまま案内する。"""
-        notice = (
-            f'API未接続のため漫画画像 {blocked_count} 件は送信しませんでした。'
-            'APIキーを接続するか、AI解析をオフにしてローカル分離を使ってください。'
-        )
+    def _notify_api_required(self, blocked_count=0):
+        """OpenAI API未接続時にすべてのファイル処理・送信を止め、設定窓へ案内する。"""
+        if blocked_count > 0:
+            notice = (
+                f'OpenAI API未接続のため {blocked_count} 件の処理をブロックしました（自動変換・送信はしません）。'
+                'OpenAI APIキーを接続してから再度ファイルを入れてください。'
+            )
+        else:
+            notice = 'OpenAI APIキーを接続するまで全機能をロックしています。接続してから操作してください。'
         self.ai_notice_frame.configure(background=WARN_BG, highlightbackground=WARN_EDGE)
         self.ai_notice.configure(text=notice, background=WARN_BG, foreground=WARN_INK)
         if not self.active:
             self.status.configure(text=notice, foreground=WARN_INK)
         self.open_api_dialog(initial_notice=notice)
 
-    def hover(self, event):
+    def hover(self, _event):
+        if not self.is_api_connected():
+            return 'none'
         self.drop_area.configure(highlightbackground=ACCENT, highlightthickness=2)
         for widget in self.drop_surface_widgets:
             widget.configure(background=PANEL_HOVER)
         return 'copy'
 
-    def leave(self, event=None):
-        self.drop_area.configure(highlightbackground=DROP_EDGE, highlightthickness=1)
+    def leave(self, _event=None):
+        connected = self.is_api_connected()
+        bg = PANEL if connected else PANEL_LOCKED
+        self.drop_area.configure(
+            highlightbackground=DROP_EDGE if connected else EDGE, highlightthickness=1,
+        )
         for widget in self.drop_surface_widgets:
-            widget.configure(background=PANEL)
-        return 'copy'
+            widget.configure(background=bg)
+        return 'copy' if connected else 'none'
 
     def drop(self, event):
         self.leave()
-        self.enqueue(self.root.tk.splitlist(event.data))
+        paths = self.root.tk.splitlist(event.data)
+        if not self.is_api_connected():
+            self._notify_api_required(len([p for p in paths if p]))
+            return 'none'
+        self.enqueue(paths)
         return 'copy'
 
     def select(self):
+        if not self.is_api_connected():
+            self._notify_api_required(0)
+            return
         paths = filedialog.askopenfilenames(
             parent=self.root,
             title='漫画画像 または .clip ファイルを選ぶ',
@@ -1027,29 +1148,24 @@ class DropWindow:
         )
         self.enqueue(paths)
 
-    def enqueue(self, paths):
-        """投入時点の設定をジョブへ固定して変換キューへ積む。"""
+    def enqueue(self, paths, *, mcp_formats=None):
+        """投入時点の設定をジョブへ固定して変換キューへ積む（未接続時は全形式ロック）。"""
         raw_paths = [raw for raw in paths if raw]
         if not raw_paths:
             return
 
-        use_ai = self.use_ai_var.get() and self.selected_formats() != ('tiff',)
-        connected = self.is_api_connected()
-        if use_ai and not connected:
-            image_paths = [raw for raw in raw_paths if classify_input(raw) == 'image']
-            other_paths = [raw for raw in raw_paths if classify_input(raw) != 'image']
-            if image_paths:
-                # API未接続時は漫画画像を勝手に送らない（進行中の変換は維持）
-                self._notify_api_required(len(image_paths))
-            if not other_paths:
-                return
-            raw_paths = other_paths
+        if not self.is_api_connected():
+            # OpenAI未接続時は .clip・TIFF・漫画画像すべてを受け付けず、自動送信もしない
+            self._notify_api_required(len(raw_paths))
+            return
 
+        formats = mcp_formats or self.selected_formats()
+        use_ai = formats != ('tiff',)
         jobs = build_jobs(
             raw_paths,
-            formats=self.selected_formats(),
+            formats=formats,
             use_ai=use_ai,
-            api_key=self.verified_api_key if (use_ai and connected) else '',
+            api_key=self.verified_api_key if use_ai else '',
         )
         if not jobs:
             return
@@ -1082,7 +1198,7 @@ class DropWindow:
 
             try:
                 if job.cancelled and job.cancelled.is_set():
-                    raise ValueError('AI解析が解除されたため、待機中の原稿は送信していません。')
+                    raise ValueError('API接続が解除または変更されたため、待機中の原稿は送信していません。')
                 guard = cloud.cancelled.set(job.cancelled.is_set if job.cancelled else None)
                 try:
                     result = execute_job(job, report_progress)
@@ -1113,11 +1229,10 @@ class DropWindow:
                     self.current_job = meta
                     if meta.kind == 'clip':
                         self.current_progress = 'オフライン経路で SVG・PSD・PNG を変換中…'
+                    elif meta.kind == 'image' and meta.formats == ('tiff',):
+                        self.current_progress = 'TIFF単独（原寸）を保存中…'
                     elif meta.kind == 'image':
-                        self.current_progress = (
-                            'AI解析で吹き出し・文字を分離中…' if meta.use_ai
-                            else 'ローカルで吹き出し・文字を自動分離中…'
-                        )
+                        self.current_progress = 'OpenAIで吹き出し・台詞を分離中…'
                     else:
                         self.current_progress = 'ファイル形式を確認中…'
                     self._render_running_status()
@@ -1128,6 +1243,7 @@ class DropWindow:
                         self._render_running_status()
                     continue
 
+                self.bridge.finished(meta, state == 'done', payload)
                 self.active = max(0, self.active - 1)
                 if state == 'failed':
                     self.failed += 1
@@ -1142,7 +1258,7 @@ class DropWindow:
                     if summary:
                         self.latest_summary = str(summary).strip()
                     elif meta.kind == 'clip':
-                        self.latest_summary = 'オフライン経路で SVG・PSD・PNG と変換メモを保存しました。'
+                        self.latest_summary = 'SVG・PSD・PNG と変換メモを保存しました。'
                     else:
                         self.latest_summary = '変換結果を保存しました。'
 
@@ -1163,7 +1279,7 @@ class DropWindow:
                         detail = f'最新結果：{self.latest_summary}'
                     color = ACCENT if not self.failed else WARN_INK
                 else:
-                    detail = '「エラーの詳細」で理由を確認できます。'
+                    detail = '「エラーの詳細」で理由を確認できます。' if self.is_api_connected() else 'OpenAI APIキーを再接続すると詳細を確認できます。'
                     color = ERR_INK
                 self.status.configure(text=f'{headline}\n{detail}', foreground=color)
         except Empty:
@@ -1171,9 +1287,11 @@ class DropWindow:
 
     def poll(self):
         self.drain_events()
-        self.root.after(100, self.poll)
+        self.poll_timer = self.root.after(100, self.poll)
 
     def open_folder(self):
+        if not self.is_api_connected():
+            return
         if self.latest:
             try:
                 os.startfile(self.latest.directory)
@@ -1181,6 +1299,8 @@ class DropWindow:
                 messagebox.showerror('CLIP Drop', str(error), parent=self.root)
 
     def open_manual(self):
+        if not self.is_api_connected():
+            return
         if getattr(sys, 'frozen', False):
             manual = Path(sys.executable).resolve().with_name('CLIP-Drop-manual.pdf')
         else:
@@ -1201,6 +1321,8 @@ class DropWindow:
             )
 
     def show_error(self):
+        if not self.is_api_connected():
+            return
         if self.latest_error:
             messagebox.showerror('CLIP Drop', self.latest_error, parent=self.root)
 

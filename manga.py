@@ -317,7 +317,7 @@ def convert_page(path, formats, use_ai=False, api_key="", progress=lambda _:None
                             f.replace(directory/f.name)
                 except Exception as exc:
                     if directory is not None:
-                        (directory/"report.json").write_text(json.dumps(dict(version="0.1.3",completed=i,failed_page=i+1,pages=stats),ensure_ascii=False,indent=2),encoding="utf8")
+                        (directory/"report.json").write_text(json.dumps(dict(version="1.0.0",completed=i,failed_page=i+1,pages=stats),ensure_ascii=False,indent=2),encoding="utf8")
                         raise ValueError(f"{i+1}ページ目で停止。完了した{i}ページは「{directory.name}」に保存。{exc}") from exc
                     raise
         balloons=sum(row["balloons"] for row in stats)
@@ -331,6 +331,6 @@ def convert_page(path, formats, use_ai=False, api_key="", progress=lambda _:None
                 summary+="・レイヤー縮小あり"
         if stats:
             summary+=f" ／ 候補 {sum(r['candidates'] for r in stats)}件"
-        (directory/"report.json").write_text(json.dumps(dict(version="0.1.3",summary=summary,
+        (directory/"report.json").write_text(json.dumps(dict(version="1.0.0",summary=summary,
             mode="AI" if use_ai and stats else "local",pages=stats),ensure_ascii=False,indent=2),encoding="utf8")
         return PageResult(directory,summary)
