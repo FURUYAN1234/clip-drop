@@ -20,6 +20,7 @@ class Client:
         v = self.call('initialize', dict(protocolVersion='2025-11-25', capabilities={},
                                         clientInfo=dict(name='CLIP Drop QA', version='1')))
         assert v['result']['protocolVersion'] == '2025-11-25'
+        self.version = v['result']['serverInfo']['version']
         self.call('notifications/initialized')
 
     def call(self, method, params=None):
@@ -71,6 +72,30 @@ def pump(app, fn, *args, **kwargs):
 
 class TestMCP(unittest.TestCase):
     def test_disconnect_before_approval(self):
+        self._disconnect('terminate')
+
+    def test_eof_before_approval(self):
+        self._disconnect('eof')
+
+    def test_cancel_before_approval(self):
+        self._disconnect('cancel')
+
+    def test_forward_after_update(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for version in ('1.0.0', '1.0.1'):
+                target = root/('app-'+version)/'mcp/server.mjs'
+                target.parent.mkdir(parents=True)
+                target.write_text(Path('mcp/server.mjs').read_text('utf8').replace(
+                    "version:'1.0.0'", "version:'"+version+"'"), 'utf8')
+            (root/'active-version.txt').write_text('1.0.1', 'utf8')
+            c = Client(folder, str(root/'app-1.0.0/mcp/server.mjs'))
+            try:
+                self.assertEqual(c.version, '1.0.1')
+            finally:
+                c.close()
+
+    def _disconnect(self, mode):
         with tempfile.TemporaryDirectory() as d, patch.dict(os.environ, LOCALAPPDATA=d):
             page = Path(d)/'cancel.png'
             Image.new('RGB', (320, 440), 'white').save(page)
@@ -83,14 +108,36 @@ class TestMCP(unittest.TestCase):
                 app.mcp_connect_btn.invoke()
                 self.assertTrue(pump(app, c.result)['connected'])
                 def delayed_yes(*args, **kwargs):
-                    c.proc.terminate()
-                    c.proc.wait(5)
+                    if mode == 'cancel':
+                        c.call('notifications/cancelled', {'requestId': c.seq})
+                        # An unrelated ping must complete without a response to the cancelled call.
+                        c.proc.stdin.write(json.dumps(dict(jsonrpc='2.0', id=500, method='ping'))+'\n')
+                        c.proc.stdin.flush()
+                    else:
+                        if mode == 'eof':
+                            c.proc.stdin.close()
+                        else:
+                            c.proc.terminate()
+                        c.proc.wait(5)
                     time.sleep(.45)
                     return True
                 app.bridge.ask = delayed_yes
                 with patch.object(app, 'enqueue') as enqueue:
-                    with self.assertRaises((ValueError, BrokenPipeError)):
-                        pump(app, c.result, 'convert', file=page.name, formats=['psd'])
+                    def start():
+                        if mode != 'cancel':
+                            return c.result('convert', file=page.name, formats=['psd'])
+                        c.seq += 1
+                        c.proc.stdin.write(json.dumps(dict(jsonrpc='2.0', method='tools/call',
+                            id=c.seq, params=dict(name='clip_drop_convert',
+                            arguments=dict(file=page.name, formats=['psd']))))+'\n')
+                        c.proc.stdin.flush()
+                        return json.loads(c.proc.stdout.readline())
+                    if mode == 'cancel':
+                        self.assertEqual(pump(app, start), {'jsonrpc':'2.0', 'id':500, 'result':{}})
+                    else:
+                        with self.assertRaises((ValueError, BrokenPipeError)):
+                            pump(app, start)
+                        self.assertIsNotNone(c.proc.poll())
                     enqueue.assert_not_called()
                     self.assertEqual(app.active, 0)
             finally:

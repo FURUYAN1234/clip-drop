@@ -79,13 +79,52 @@ async function handle({method,params={}}){
   catch{return result('CLIP DropでOpenAIに接続し、MCP接続を押して clip_drop_status で確認してください。処理中の原稿は自動再送しないでください。',true)}
 }
 const send=v=>process.stdout.write(JSON.stringify({jsonrpc:'2.0',...v})+'\n');
-for await(const line of createInterface({input:process.stdin,crlfDelay:Infinity})){
-  let req;
-  try{req=JSON.parse(line)}catch{send({id:null,error:{code:-32700,message:'Parse error'}});continue}
-  if(req?.jsonrpc!=='2.0'||typeof req.method!=='string'){send({id:null,error:{code:-32600,message:'Invalid Request'}});continue}
-  if(req.id===undefined){if(req.method==='notifications/initialized'&&initialized)ready=true;continue}
-  try{send({id:req.id,result:await handle(req)})}
-  catch(code){send({id:req.id,error:{code:Number.isInteger(code)?code:-32603,message:code===-32601?'Method not found':'Invalid request or parameters'}})}
+// Keep reading transport shutdown and cancellation while the GUI waits for approval.
+// Only one request can use the local bridge at a time.
+const input=createInterface({input:process.stdin,crlfDelay:Infinity});
+const pending=new Map();
+let active,closed=false,queue=Promise.resolve();
+function shutdown(){
+  closed=true;
+  pending.clear();
+  socket?.destroy();
 }
-socket?.destroy();
+input.once('close',shutdown);
+process.stdin.once('end',shutdown);
+process.stdin.once('close',shutdown);
+process.stdin.once('error',shutdown);
+process.stdout.once('error',()=>{shutdown();input.close();process.stdin.pause()});
+input.on('line',line=>{
+  if(closed)return;
+  let req;
+  try{req=JSON.parse(line)}catch{send({id:null,error:{code:-32700,message:'Parse error'}});return}
+  if(req?.jsonrpc!=='2.0'||typeof req.method!=='string'){send({id:null,error:{code:-32600,message:'Invalid Request'}});return}
+  if(req.id===undefined){
+    if(req.method==='notifications/cancelled'){
+      const target=pending.get(req.params?.requestId);
+      if(target?.method==='tools/call'){
+        pending.delete(target.id);
+        if(active===target)socket?.destroy();
+      }
+    }else if(req.method==='notifications/initialized'){
+      queue=queue.then(()=>{if(!closed&&initialized)ready=true});
+    }
+    return;
+  }
+  if(pending.has(req.id)){send({id:req.id,error:{code:-32600,message:'Duplicate request id'}});return}
+  pending.set(req.id,req);
+  queue=queue.then(async()=>{
+    if(closed||pending.get(req.id)!==req)return;
+    active=req;
+    try{
+      const result=await handle(req);
+      if(!closed&&pending.get(req.id)===req)send({id:req.id,result});
+    }catch(code){
+      if(!closed&&pending.get(req.id)===req)send({id:req.id,error:{code:Number.isInteger(code)?code:-32603,message:code===-32601?'Method not found':'Invalid request or parameters'}});
+    }finally{
+      if(pending.get(req.id)===req)pending.delete(req.id);
+      active=undefined;
+    }
+  });
+});
 }
