@@ -10,8 +10,6 @@ Transparent areas are composited over white for analysis. Connected components a
 
 The OpenAI models are gpt-6-luna and gpt-image-2.6-sunburst. [API setup and data flow](api-setup-en.md)
 
-
-
 ## Measurements
 
 On a [2240 by 3168 page](https://github.com/FURUYAN1234/nano-banana-pro/blob/eb5c26fe/docs/assets/furu-manga-production/page-1.png), the converter separated 14 balloons including two touching ones. Readback found 14 editable type layers in each of PSD and CLIP. One type layer was edited in Photoshop 2026 and the page was displayed in CLIP STUDIO PAINT EX 4.1.4. This single page is not a population estimate. Old color printing, small lettering, signs and overlaps can lead to missed or extra regions. Check transcription, reconstructed background and rim artifacts.
@@ -34,15 +32,11 @@ Calculated directly from the pixel counts and rounded at the end, the fitted str
 
 ![Source, fixed, fitted and outline images for crop A](../assets/strokes.png)
 
-Run python scripts/measure_ink.py page-1.png build/ink from the repository root. [Recorded data](vector-evidence.json) include crop bounds, median width, precision, recall and distance metrics. The new launcher selects stable releases only. Extract the new package separately to replace a beta-channel launcher. 更新を確認 looks for a newer stable release and can apply it if chosen. The change takes effect on the next launch.
-
-
+Run python scripts/measure_ink.py page-1.png build/ink from the repository root. [Recorded data](vector-evidence.json) include crop bounds, median width, precision, recall and distance metrics. The new launcher selects stable releases only. 更新を確認 looks for a newer stable release and can apply it if chosen. The change takes effect on the next launch.
 
 ## Layer-wise CLIP conversion and a line-art evaluation
 
-CLIP Drop v0.1.0 · Experimental beta technical paper
-
-Version 0.1.1 adds the PDF manual and includes the test projects in the Windows ZIP. The conversion measurements below were collected with the v0.1.0 setup described in this paper.
+Each of five conversion runs with v1.0.0 gave the same ink intersection and union counts. Vector yielded 30,164 and 32,719, raster 29,345 and 31,070, and mixed 37,361 and 39,705. The Windows package includes vector.clip, raster.clip and mixed.clip in app-1.0.0/samples. The following measurements concern saved .clip projects. The flattened-page benchmark above evaluates a separate conversion path.
 
 ## Abstract
 
@@ -69,23 +63,17 @@ All three projects are 1,600 × 1,200 pixels. We thresholded the reference compo
 | Project | SVG conversion route | Ink IoU | Different RGBA pixels in PNG |
 | --- | --- | ---: | ---: |
 | Vector | Stored strokes | 92.2% | 0 |
-| Raster | Outline trace | 94.5% | 0 |
+| Raster | Outline trace | 94.4% | 0 |
 | Mixed | Outline trace and stored strokes | 94.1% | 0 |
 
 We reimported the mixed SVG into Clip Studio Paint and selected control points from both routes. We also opened the vector sample’s exported PSD in Photoshop 2026 and verified separate artwork and paper layers.
 
 ## Scope
 
-These measurements describe three line-art fixtures. Compatibility is limited for variable width, Clip Studio brush rendering, adjustment layers, masks, and other application-specific editing features. The first release targets still projects of up to 24 million pixels and 250 layers on 64-bit Windows. It exports SVG for import into Illustrator.
+These measurements describe three line-art fixtures. Compatibility is limited for variable width, Clip Studio brush rendering, adjustment layers, masks, and other application-specific editing features. The .clip reader accepts still projects of up to 24 million pixels and 250 layers on 64-bit Windows. It exports SVG for import into Illustrator.
 
 ## References
 
 - [clipfile-rs](https://github.com/Aodaruma/clipfile-rs)
 - [ClipParse](https://github.com/wamsoft/clipparse) and [PsdParse](https://github.com/wamsoft/psdparse)
 - [VTracer](https://github.com/visioncortex/vtracer) and [resvg](https://github.com/linebender/resvg)
-
-## Historical beta launcher behavior (superseded)
-
-Extract the entire v0.1.2 package once. Start the top-level CLIP Drop.exe. It checks GitHub for newer releases, including beta builds, while the converter runs. It verifies the archive and payload hashes and switches versions on the next launch. Your drawings stay local. Previous versions remain on disk. Create an empty disable-auto-update.txt beside the launcher to opt out, and remove it to resume.
-
-The launcher forwards arguments to the converter selected by active-version.txt. It checks the repository and asset name, limits expansion, verifies each manifest entry and stages the payload beside the existing version before replacing the version pointer. The conversion algorithm is unchanged.

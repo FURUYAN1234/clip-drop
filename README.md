@@ -12,6 +12,12 @@ Drop flattened manga pages to separate speech balloons, lettering and art. Choos
 
 [1分44秒からベクター変換の仕組みを見る](https://youtu.be/eiG-JdE_9UU?t=104) ・ [2分59秒から髪の線を一本だけ動かす](https://youtu.be/eiG-JdE_9UU?t=179)
 
+<p>
+  <a href="https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.0/CLIP-Drop-v1.0.0-win-x64.zip"><img src="assets/buttons/download-stable.svg" alt="Windows版 ZIP（v1.0.0）" width="260"></a>
+  <a href="https://furuyan1234.github.io/clip-drop/docs/CLIP-Drop-manual.pdf"><img src="assets/buttons/get-manual-pdf.png" alt="操作とAPI導入マニュアル（PDF）" width="260"></a>
+  <a href="https://note.com/happy_duck780/n/n8a38199a75db"><img src="assets/buttons/read-note.png" alt="noteで紹介記事を読む" width="260"></a>
+</p>
+
 ### どの形式を選ぶ？
 
 |目的|チェックする形式|編集するとき|
@@ -24,7 +30,7 @@ Drop flattened manga pages to separate speech balloons, lettering and art. Choos
 ### 最初の１ページ
 
 1. Windows版ZIPを別フォルダーへすべて展開し、**一番上の CLIP Drop.exe** を起動します。バッチやPythonの準備はいりません。
-2. 初回はAPIキーの窓が開きます。OpenAIのキーを貼り、必要なモデルが一覧で確認できると窓だけが閉じます。接続するまで変換の操作は使えません。「APIキー設定…」から開き直し、キーを入れ直せます。
+2. 起動時にAPIキーの窓が開きます。キーはファイルに保存されないため、起動ごとに接続します。OpenAIのキーを貼り、必要なモデルが一覧で確認できると窓だけが閉じます。接続するまで変換・手動更新・MCPの操作は使えません。「APIキー設定…」から開き直し、キーを入れ直せます。
 3. 保存形式を１つ以上選び、原稿を枠にドロップします。複数枚でも順に変換します。
 4. 「結果フォルダーを開く」を押します。原稿の隣に「原稿名 - CLIP Drop」ができ、同名なら連番になります。SVG・PSD・CLIPのいずれかを選ぶと、report.json で寸法と吹き出し数を確認できます。TIFFだけを選んだときは、概要のみを記録します。
 
@@ -64,7 +70,7 @@ SVG・PSD・CLIPを含む変換では、候補画像と背景補完用の縮小�
 
 `clip_drop_status` は接続状態、変換状態、直近の結果を返します。フォルダー外のパスや、ファイル名以外の指定は受け付けません。
 
-登録したサーバーは起動時に有効な版を読みます。更新後はAI側でMCPを再起動してください。登録先の旧フォルダーを削除する場合は、先に設定の app-1.0.0 を新しいフォルダー名に変えます。
+登録したサーバーは起動時に有効な版を読みます。更新後はAI側でMCPを再起動してください。登録済みのフォルダーを削除する場合は、先に設定の app-1.0.0 を新しいフォルダー名に変えます。
 
 ### 変換精度をどこまで確認したか
 
@@ -117,49 +123,23 @@ IoUは、両方が黒の画素数を、どちらかが黒の画素数で割っ�
 
 **苦手な原稿**　小さい文字、白抜き、開いた輪郭、看板、密な網点や絵に重なる枠では未検出や誤検出、輪郭への線の巻き込みがあります。コマ枠は絵に残ります。背景は推定で、原画の復元は保証できません。読み取った台詞は必ず校正してください。
 
-## 既存の.clipを変換する場合 ／ Original .clip workflow
+## 自動更新と手動更新 ／ Updates
 
+一番上の **CLIP Drop.exe** から起動すると、GitHubで新しい正式版を確認します。手動で確認するには、OpenAIに接続してから「更新を確認」を押します。配布ZIPと展開したファイルの SHA-256 を照合し、次回の起動時に切り替えます。更新確認で原稿を送ることはありません。
 
+自動更新を止めるには、起動用のEXEの隣に空の `disable-auto-update.txt` を作ります。再開するときは、このファイルを取り除いてください。
 
-Drop a .clip file on Windows to extract editable SVG paths from its stored vector strokes. CLIP Drop also traces raster layers into outline paths, and saves a layered PSD and a reference PNG in the same conversion. / クリスタの原稿（.clip）をドロップすると、ベクターレイヤーに保存された線を編集できるSVGパスとして取り出せます。ラスター層の輪郭もSVGに加え、レイヤー付きPSDと照合用PNGを同時に保存します。
+The top-level launcher checks for stable releases at startup. To check manually, connect to OpenAI and choose **更新を確認**. Verified updates take effect on the next launch. To pause automatic checks, create an empty `disable-auto-update.txt` next to the launcher. Remove it to resume.
 
-<p>
-  <a href="https://github.com/FURUYAN1234/clip-drop/archive/refs/heads/main.zip"><img src="assets/buttons/download-source.svg" alt="Download the source ZIP / ソースZIPを取得" width="260"></a>
-  <a href="https://furuyan1234.github.io/clip-drop/"><img src="assets/buttons/download-stable.svg" alt="Get the Windows app / 正式版を入手" width="260"></a>
-  <a href="https://note.com/happy_duck780/n/n8a38199a75db"><img src="assets/buttons/read-note.png" alt="Read the note introduction / noteで紹介記事を読む" width="260"></a>
-</p>
+## クリスタの .clip を受け取ったら ／ Opening a .clip file
 
-<a href="https://furuyan1234.github.io/clip-drop/docs/CLIP-Drop-manual.pdf"><img src="assets/buttons/get-manual-pdf.png" alt="Get the PDF manual / マニュアルを取得（PDF）" width="260"></a>
+OpenAIに接続してから .clip をドロップすると、このPCで変換します。原稿を外部に送信することはありません。画像入力のチェック欄にかかわらず、SVG・PSD・PNGと変換レポートを原稿の隣の新しいフォルダーに保存します。クリスタが入っていないWindows PCでも使えます。
 
-[Watch a conversion / 実際の変換を見る](https://youtu.be/R_xONDHl3Jo) · [Download the three test projects / 検証原稿３点を入手](https://github.com/FURUYAN1234/clip-drop/releases/download/v0.1.0/CLIP-Drop-v0.1.0-samples.zip)
+Windows版ZIPの `app-1.0.0/samples` に検証原稿が３点あります。**mixed.clip** をドロップすると、同じ絵の中でベクターとラスターの違いを確かめられます。「マニュアル取得」で同梱PDFを開けます。
 
-**Existing .clip files.** This may help when you receive a .clip file on a Windows computer without Clip Studio Paint. Converter tests cover three line-art samples. / **既存の.clip用です。** クリスタのないWindows PCで .clip を受け取ったとき、中身の確認や別アプリでの作業に使えるかもしれません。変換は線画３原稿で検証しました。
+After connecting to OpenAI, drop a .clip file for local conversion. The project stays on your computer. All four files below are written regardless of the image checkboxes. Try `app-1.0.0/samples/mixed.clip` in the Windows package to compare both kinds of line art.
 
-[v1.0.0 release notes / v1.0.0 更新履歴](https://github.com/FURUYAN1234/clip-drop/releases/tag/v1.0.0) · [Git tags / タグ一覧](https://github.com/FURUYAN1234/clip-drop/tags)
-
-## Startup updates / 起動時の自動更新
-
-v0.1.2の起動用EXEはベータ版も探します。正式版の更新だけを受け取るには新しいZIPを別フォルダーへ展開し、一番上のEXEから起動します。旧版の変換本体はそのまま残せます。
-
-Extract the entire v1.0.0 package once. Start the top-level CLIP Drop.exe. It checks GitHub for newer releases, excluding beta builds, while the converter runs. It verifies the archive and payload hashes and switches versions on the next launch. Use 更新を確認 to look for a newer stable release and apply it if you choose. The update check never sends drawings. Previous versions remain on disk. Create an empty disable-auto-update.txt beside the launcher to opt out, and remove it to resume.
-
-最初に v1.0.0 のフォルダーを丸ごと展開します。一番上の CLIP Drop.exe から起動すると、変換を始めながら GitHub で新版を確認します。今回の起動用EXEではベータ版を除きます。配布ZIPと展開したファイルの SHA-256 を照合し、次回の起動から新版を使います。「更新を確認」では新しい正式版を探し、任意で適用できます。反映は次回起動です。更新確認で原稿は送信しません。旧版も残ります。更新を止めたいときは起動ファイルの隣に空の disable-auto-update.txt を作ります。再開時はこのファイルを取り除いてください。
-
-## Get started / 使い方
-
-1. Download and extract the [source ZIP / ソースZIP](https://github.com/FURUYAN1234/clip-drop/archive/refs/heads/main.zip). In the extracted folder, open `releases/CLIP-Drop-v1.0.0-win-x64.zip` and extract its entire contents into a new folder. / ソースZIPを取得して展開します。展開先の `releases/CLIP-Drop-v1.0.0-win-x64.zip` を開き、中身を新しいフォルダーへすべて展開します。
-2. Run **CLIP Drop.exe**, connect OpenAI, then drop one or more .clip files in the window. You can also use the file picker. / **CLIP Drop.exe** を起動し、OpenAIに接続してから .clip を枠へドロップします。ファイル選択にも対応しています。
-3. Open the result folder next to the original. The app adds a number when the output name already exists. / 元原稿の隣にできる結果フォルダーを開きます。同名の結果がある場合は連番を付けます。
-
-The included PDF opens from **マニュアル取得** in the app. The ZIP also includes the three test projects in its samples folder. / アプリの「マニュアル取得」から同梱PDFを開けます。配布ZIPのsamplesフォルダーには検証原稿３点を収めています。
-
-Existing .clip files are converted on this computer after OpenAI is connected. The conversion does not send the project. It reads your source project and puts the exported files in a separate folder. / .clip入力の変換は、OpenAI接続のあとこのPCで行います。原稿は送信しません。原稿を読み取り、書き出しは別フォルダーに保存します。
-
-![CLIP Drop v0.1.0 running on Windows, showing the .clip drop area / Windowsで起動したCLIP Drop v0.1.0のドロップ画面](assets/legacy-screen.png)
-
-The original drop-to-convert screen. In v0.1.1, the manual button is in the upper right. / 初版のドロップ画面です。v0.1.1では右上から操作マニュアルを開けます。
-
-## Existing .clip input / 既存.clipからの出力
+### .clipからの出力 ／ Output files
 
 | File / 形式 | What you get / 内容 |
 | --- | --- |
@@ -168,11 +148,7 @@ The original drop-to-convert screen. In v0.1.1, the manual button is in the uppe
 | PNG | The full-sized composite stored by Clip Studio Paint when available. / クリスタが保存した原寸合成画像があれば、その画素を使用します。 |
 | TXT | Layer processing, fallbacks and approximation warnings. / 層ごとの処理と、代替処理・近似の記録。 |
 
-## Conversion / 変換の仕組み
-
-Technical papers in Google Docs / 日英技術論文
-
-[日本語](https://docs.google.com/document/d/1eLC6hea-XPE8cK4vGVkaEVGPsWmY5HNjGVvHz6ArfVs/edit) · [English](https://docs.google.com/document/d/1RPXuJuqT8KXVtLmCRAsfeOj8eGOYv85a47nrpN44DEM/edit)
+### .clipの線をどう変換するか ／ Converting strokes and pixels
 
 A cubic segment uses start and end positions $P_0,P_1$ and control points $C_0,C_1$. Stored cubic controls are used when available. For Clip Studio spline records the tangents are approximated from neighboring positions. / ３次ベジェ区間は端点 $P_0,P_1$ と制御点 $C_0,C_1$ で表します。３次ベジェレコードにある制御点はその座標を使い、クリスタのスプラインでは前後の点から接線を近似します。
 
@@ -180,35 +156,35 @@ $$
 B(t)=(1-t)^3P_0+3(1-t)^2tC_0+3(1-t)t^2C_1+t^3P_1,\quad 0\le t\le1
 $$
 
-For a stroke with a stored radius $r$ and per-point width factors $w_i$, the prototype exports one SVG stroke width $W=2r\,\sum_i w_i/n$. Pressure-shaped width and brush texture can look different. / 保存された半径を $r$、各点の幅係数を $w_i$ とし、SVGの線幅を $W=2r\,\sum_i w_i/n$ とします。可変線幅やブラシの質感には差が出ます。
+For a stroke with a stored radius $r$ and per-point width factors $w_i$, CLIP Drop exports one SVG stroke width $W=2r\,\sum_i w_i/n$. Pressure-shaped width and brush texture can look different. / 保存された半径を $r$、各点の幅係数を $w_i$ とし、SVGの線幅を $W=2r\,\sum_i w_i/n$ とします。可変線幅やブラシの質感には差が出ます。
 
 For raster layers whose alpha spans 0–255, tracing uses the binary silhouette $M(x,y)=\mathbf{1}[\alpha(x,y)\ge128]$. VTracer fits closed vector paths to the pixel boundaries and color regions. / 透明度が0〜255のラスター層では $M(x,y)=\mathbf{1}[\alpha(x,y)\ge128]$ の輪郭を使います。VTracerでピクセルの境界と色の領域を閉じたパスに近似します。
 
-## Verification / 検証
+### .clip検証原稿３点の結果 ／ Evaluation
 
 ![The vector and raster source images, SVG renders, and PSD outputs / ベクター・ラスターそれぞれの元原稿、SVG描画、PSD書き出しの比較](assets/comparison.png)
 
-These are results for three 1,600 × 1,200 CLIP files authored in CLIP STUDIO PAINT EX 4.1.4. The pair has the same artwork. The mixed file adds vector shapes over the raster drawing. / クリスタEX 4.1.4で作った1,600 × 1,200原稿３件の結果です。ベクター版とラスター版は同じ絵で、混在版にはベクターの図形を追加しました。
+These are results for three 1,600 × 1,200 CLIP files authored in CLIP STUDIO PAINT EX 4.1.4. The pair has the same artwork. The mixed file adds vector shapes over the raster drawing. / クリスタEX 4.1.4で作った1,600 × 1,200原稿３件の結果です。v1.0.0の変換処理で各原稿を５回ずつ測定し、同じ結果を得ました。ベクター版とラスター版は同じ絵で、混在版にはベクターの図形を追加しました。
 
 We rendered the SVG at the original dimensions. Ink pixels were defined as grayscale values below 128. For input ink set $A$ and output ink set $B$, the overlap is $|A\cap B|/|A\cup B|$. / SVGを原寸に描画し、グレースケール値128未満を線として、入力の領域 $A$ と出力の領域 $B$ の重なり $|A\cap B|/|A\cup B|$ を測りました。
 
 | Sample / 原稿 | SVG ink IoU / 線の重なり | PNG composite mismatch / 異なる画素 |
 | --- | ---: | ---: |
 | Vector / ベクター | 92.2% | 0 |
-| Raster / ラスター | 94.5% | 0 |
+| Raster / ラスター | 94.4% | 0 |
 | Mixed / 混在 | 94.1% | 0 |
 
 Photoshop 2026 opened the PSD exported from the vector sample with separate paper and artwork layers. CLIP STUDIO PAINT displayed editable points for both routes in the re-imported mixed SVG. / ベクター原稿のPSDをPhotoshop 2026で開き、用紙と線画を別レイヤーで確認しました。混在SVGをクリスタに読み戻し、両経路で制御点を選択できました。
 
 In the mixed sample the PSD retained the paper, raster line art and rendered vector art as separate pixel layers. The empty source layer was omitted. / 混在原稿では元の用紙、ラスター線画、ベクター線画がPSDの別画像レイヤーとして残り、空レイヤー１枚は省かれました。
 
-## Limits / 制約
+### .clip入力の制約 ／ Limits on .clip input
 
-This first release focuses on still artwork within 24 million pixels and 250 layers. CLIP-specific brush texture, live effects, masks, text, frame borders, and animation have limited interchange. / 初版は2,400万画素・250レイヤー以内の静止画が対象です。クリスタ固有のブラシ、効果、マスク、テキスト、コマ枠、アニメーションの編集互換には制限があります。
+CLIP Drop accepts still .clip files within 24 million pixels and 250 layers. CLIP-specific brush texture, live effects, masks, text, frame borders, and animation have limited interchange. / .clip入力は2,400万画素・250レイヤー以内の静止画が対象です。クリスタ固有のブラシ、効果、マスク、テキスト、コマ枠、アニメーションの編集互換には制限があります。
 
-Illustrator can open the SVG. You can save as AI in Illustrator after opening the SVG. This version exports SVG, PSD and PNG. / SVGをIllustratorで開いたあと、Illustratorから .ai として保存できます。この版はSVG・PSD・PNGを書き出します。
+Illustrator can open the SVG. You can save as AI in Illustrator after opening the SVG. Converting a .clip creates SVG, PSD and PNG. / SVGをIllustratorで開いたあと、Illustratorから .ai として保存できます。.clip原稿からはSVG・PSD・PNGを書き出します。
 
-The following notes describe reading existing .clip files. The new image path also creates separate .clip documents using clipvec. / 以下の記載は既存.clipの読み込みについてです。画像入力時にはclipvecを利用して別の.clip文書も作成できます。
+The following notes describe reading existing .clip files. Image input also creates separate .clip documents using clipvec. / 以下の記載は既存.clipの読み込みについてです。画像入力時にはclipvecを利用して別の.clip文書も作成できます。
 
 ## How CLIP Drop handles files and how that relates to the Celsys EULA / CLIPファイルの扱いとセルシスの使用許諾契約
 
@@ -256,14 +232,11 @@ The CLIP vector layout follows the documented [clipfile-rs](https://github.com/A
 | 日本語おまかせナレーション | [GitHub](https://github.com/FURUYAN1234/ComfyUI-Local-Narration-Japanese) | [note](https://note.com/happy_duck780/n/nda7ed302d544) |
 | MangaScreen JP | [GitHub](https://github.com/FURUYAN1234/ComfyUI-MangaScreen-JP) | [note](https://note.com/happy_duck780/n/n5c89a250fb82) |
 | Local Handoff MCP | [GitHub](https://github.com/FURUYAN1234/local-handoff-mcp) | [note](https://note.com/happy_duck780/n/n806c7bc6de94) |
-| AI Usage / 残量（旧：Codex Usage） | [GitHub](https://github.com/FURUYAN1234/codex-usage-overlay) | [note](https://note.com/happy_duck780/n/n98e53f17d74a) |
+| AI Usage / 残量 | [GitHub](https://github.com/FURUYAN1234/codex-usage-overlay) | [note](https://note.com/happy_duck780/n/n98e53f17d74a) |
 
 [Suite overview / アプリ・ワークフロー総合案内](https://note.com/happy_duck780/n/nbdf826604ce7)
 
-[Three .clip samples / 検証用原稿３件ZIP](https://github.com/FURUYAN1234/clip-drop/releases/download/v0.1.0/CLIP-Drop-v0.1.0-samples.zip)
-
 [GitHub repository / GitHubリポジトリ](https://github.com/FURUYAN1234/clip-drop)
-
 
 ### FURU Terminal Tidy / Windowsの補助窓を整理
 
