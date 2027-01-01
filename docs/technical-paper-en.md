@@ -1,8 +1,21 @@
 # Separating flattened manga and measuring two vector representations
 
-> Distribution of v1.0.1 remains paused while Microsoft investigates a possible false positive (do not use v1.0.1, restore quarantined files or change security settings). Version 1.0.2 removes the outer launcher and startup update checks: for initial setup, extract the ZIP into a new empty folder, keep the CLIP Drop folder name unchanged and launch CLIP Drop.exe directly. After connecting to OpenAI, choosing “更新を確認” checks official GitHub stable releases and, after confirmation, automatically downloads, verifies and extracts a newer release, closes the old app and launches the new app in the same location (unavailable while converting; API keys are not saved or carried over, so reconnect). Because v1.0.2 is unsigned, Windows may display a blue “Windows protected your PC” screen or an unverified publisher warning on first launch (distinct from the v1.0.1 Defender detection; keep protection enabled).
+> Distribution of v1.0.1 remains paused while Microsoft investigates a possible false positive (do not use v1.0.1, restore quarantined files or change security settings). Version 1.0.2 removes the outer launcher and startup update checks: for initial setup, extract the ZIP into a new empty folder, keep the CLIP Drop folder name unchanged and launch CLIP Drop.exe directly. After connecting to OpenAI, choosing “更新を確認” checks official GitHub stable releases and, after confirmation, automatically downloads, verifies and extracts a newer release, closes the old app and launches the new app in the same location (unavailable while converting; API keys are not saved or carried over, so reconnect). Because v1.0.3 is unsigned, Windows may display a blue “Windows protected your PC” screen or an unverified publisher warning on first launch (distinct from the v1.0.1 Defender detection; keep protection enabled).
 
-CLIP Drop v1.0.2 · Stable release · January 1, 2027
+CLIP Drop v1.0.3
+
+## Layer layouts in v1.0.3
+
+SVG, PSD and CLIP output from images gains three layouts: by material (default), by panel, and the previous layout. Layout processing is local. The content and structure of OpenAI requests are unchanged. TIFF output and existing .clip input are not affected.
+
+Material classification adapts the local ink geometry and color votes of AI Tracer Nazori-kun 1.0.0 (MIT). Each pixel of the artwork without balloons is assigned to one of paper, main line, solid black, screentone, hatching, tonal shading, unclassified detail, base color, first shadow, second shadow, highlight or colored line; empty materials are omitted. Shadow boundaries are a hidden guide layer. The visible layers are recomposited, and saving stops if alpha differs or any RGB channel differs by more than eight levels. This check does not establish that the classification is meaningful.
+
+For the panel layout, the user draws 1 to 8 non-overlapping rectangles before upload. Coordinates are output pixels with exclusive right and bottom edges. Artwork pixels are cut by rectangle, and pixels outside all rectangles are page-common. A balloon wholly inside a rectangle belongs to that panel; one crossing a rectangle edge goes to 「枠をまたぐ演出」. Panel borders are not detected automatically.
+
+PSD, SVG and CLIP place estimated material layers in material or panel folders. After saving CLIP, the exporter checks folder membership and compares each material layer against the corresponding original pixels.
+
+The measurements below are records from earlier versions and do not evaluate the v1.0.3 layouts.
+
 
 ## Update and conversion checks in v1.0.2
 

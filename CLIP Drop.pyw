@@ -1,4 +1,4 @@
-"""Windows drag-and-drop entry point for CLIP Drop v1.0.2."""
+"""Windows drag-and-drop entry point for CLIP Drop v1.0.3."""
 from dataclasses import replace
 from pathlib import Path
 from queue import Empty, Queue
@@ -21,7 +21,7 @@ except ImportError as error:
     raise SystemExit(1)
 
 
-APP_VERSION = 'v1.0.2'
+APP_VERSION = 'v1.0.3'
 APP_TITLE = f'CLIP Drop {APP_VERSION}'
 
 from jobs import (FORMAT_SPECS, DEFAULT_FORMATS, IMAGE_EXTENSIONS, IMAGE_SUFFIXES,
@@ -90,7 +90,8 @@ def execute_job(job, progress_callback, clip_converter=None, page_converter=None
         return clip_fn(job.path)
     if job.kind == 'image':
         return page_fn(job.path, job.formats, job.use_ai, job.api_key, progress_callback,
-                       **({"review": job.review} if job.review else {}))
+                       **({"review": job.review} if job.review else {}),
+                       **({"layout": job.layout, "panel_picker": job.panel_picker} if job.layout != "flat" else {}))
     if job.path.is_dir():
         raise ValueError(
             'フォルダーは変換できません。PNG・JPEG・TIFF・WebP・GIF・BMP・AVIF・HEIC・PSD 等の漫画画像、または .clip ファイルを選んでください。'
@@ -655,6 +656,18 @@ class DropWindow:
             font=('Yu Gothic UI', 9, 'bold'), background=CARD, foreground=ACCENT,
             disabledforeground=MUTED, activebackground=CARD, state='disabled')
         self.review_check.pack(side='left')
+        layout_row = tk.Frame(settings_card, background=CARD)
+        layout_row.pack(fill='x', pady=(3,0))
+        tk.Label(layout_row, text='画像のレイヤー整理', font=('Yu Gothic UI', 9, 'bold'),
+                 foreground=INK, background=CARD).pack(side='left', padx=(0,10))
+        self.layout_var = tk.StringVar(value='materials')
+        self.layout_buttons = []
+        for value, label in (('materials','素材別'), ('panels','コマ別（変換前に囲む）'), ('flat','従来方式')):
+            button = tk.Radiobutton(layout_row, text=label, variable=self.layout_var, value=value,
+                                    font=('Yu Gothic UI',9), background=CARD, foreground=INK,
+                                    activebackground=CARD, selectcolor='#FFFFFF', state='disabled')
+            button.pack(side='left',padx=(0,8))
+            self.layout_buttons.append(button)
         self.format_hint = tk.Label(
             fmt_row, text='API接続後に選択可能',
             font=('Yu Gothic UI', 8), background=CARD, foreground=SUBTLE,
@@ -904,6 +917,8 @@ class DropWindow:
                 state='normal' if connected else 'disabled',
                 cursor='hand2' if connected else '',
             )
+        for btn in self.layout_buttons:
+            btn.configure(state='normal' if connected and not tiff_only else 'disabled')
         self._set_button_style(self.manual_btn, connected, CARD, ACCENT)
         self._set_button_style(self.select_btn, connected, CARD, ACCENT)
         self._set_button_style(self.update_btn, connected and not getattr(self, 'updating', False), CARD, ACCENT)
@@ -1128,9 +1143,15 @@ class DropWindow:
                 job = replace(job, cancelled=self._stop_ai)
             if mcp_formats is None and self.review_var.get():
                 job = replace(job, review=self.review_page, cancelled=self._stop_ai)
+            if job.kind == 'image' and job.formats != ('tiff',):
+                layout = self.layout_var.get()
+                job = replace(job, layout=layout, panel_picker=self.pick_panels if layout == 'panels' else None)
             self.pending.put(job)
             self.active += 1
         self._render_running_status()
+
+    def pick_panels(self, image):
+        return self.review_page(image, (), 'panels')
 
     def review_page(self, image, rows, stage):
         # Tk owns all dialogs. The worker only transfers immutable job state.
@@ -1143,7 +1164,10 @@ class DropWindow:
         result = None
         try:
             if self.is_api_connected():
-                if stage == 'preflight':
+                if stage == 'panels':
+                    from panel_layout import choose_panels
+                    result = choose_panels(self.root, image)
+                elif stage == 'preflight':
                     from review_ui import confirm_plan
                     result = confirm_plan(self.root, self.current_job, rows)
                 else:

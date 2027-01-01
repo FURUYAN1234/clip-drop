@@ -197,7 +197,7 @@ def save_recovery(dest, entries):
     stage.replace(recovery)
 
 
-def page_files(img, formats, api, progress, tmp, dest, name, dpi, review=None):
+def page_files(img, formats, api, progress, tmp, dest, name, dpi, review=None, layout="flat", panels=()):
     scan=Image.new("RGBA",img.size,"white")
     scan.alpha_composite(img)
     analysis = scan
@@ -277,13 +277,15 @@ def page_files(img, formats, api, progress, tmp, dest, name, dpi, review=None):
     lines=prepared[0]
     write_paths(tmp, lines if set(formats)&{"svg","psd"} else [])
     (tmp/"outline.xml").write_text(trace_contours(back) if set(formats)&{"svg","psd"} else "",encoding="utf8")
-    (tmp/"plan.json").write_text(json.dumps(dict(entries=entries,formats=formats,dpi=dpi)),encoding="utf8")
+    (tmp/"plan.json").write_text(json.dumps(dict(entries=entries,formats=formats,dpi=dpi,layout=layout,panels=panels)),encoding="utf8")
     progress("選択した形式を書き出し、レイヤーを再検査中…")
     worker(tmp,"write")
     substitutions=[]
     quality={}
     if "clip" in formats:
-        _,count=export_page(tmp/"out.bin",tmp/"out.clip",prepared=prepared,dpi=dpi,substitutions=substitutions)
+        _,count=export_page(tmp/"out.bin",tmp/"out.clip",prepared=prepared,dpi=dpi,substitutions=substitutions,
+                            layout=layout,panels=panels,entries=entries,
+                            balloon_owners=json.loads((tmp/"owners.json").read_bytes()) if layout=="panels" else [])
         if count!=len(entries):
             raise ValueError(f"CLIPの編集用文字は{count}/{len(entries)}件です。日本語フォントと字形を確認してください。")
     if "svg" in formats:
@@ -303,12 +305,12 @@ def page_files(img, formats, api, progress, tmp, dest, name, dpi, review=None):
         if ext!="tiff":
             (tmp/("out."+ext)).replace(dest/(name+"."+ext))
     (dest/"dialogue-recovery.json").unlink(missing_ok=True)
-    return dict(page=name,balloons=len(entries),pending=sum(r["text"]=="要確認" for r in entries)+len(substitutions),
+    return dict(page=name,layout=layout,panels=panels,balloons=len(entries),pending=sum(r["text"]=="要確認" for r in entries)+len(substitutions),
                 quality=quality,comparisons=measurements,dpi=dpi,clip_substitutions=substitutions,layer_size=img.size,
                 pen_strokes=len(lines),candidates=len(candidates),unchanged_outside_mask=True)
 
 
-def convert_page(path, formats, use_ai=False, api_key="", progress=lambda _:None, *, review=None):
+def convert_page(path, formats, use_ai=False, api_key="", progress=lambda _:None, *, review=None, layout="flat", panel_picker=None):
     path=Path(path).absolute()
     formats=tuple(dict.fromkeys(formats))
     if not formats or not set(formats)<=FORMATS:
@@ -360,7 +362,16 @@ def convert_page(path, formats, use_ai=False, api_key="", progress=lambda _:None
                                 img=img.resize(size,Image.Resampling.LANCZOS)
                                 dpi=max(1,round(dpi*scale))
                             try:
-                                row=page_files(img,formats,api_key if use_ai else None,progress,Path(tmp),page,name,dpi,review)
+                                panels = ()
+                                if layout not in ("materials", "panels", "flat"):
+                                    raise ValueError("レイヤーの整理方法を確認してください。")
+                                if layout == "panels":
+                                    from panel_layout import validate_panels
+                                    selected = panel_picker(img) if callable(panel_picker) else panel_picker
+                                    if not selected:
+                                        raise ValueError("コマ指定を中止しました。このページは送信していません。")
+                                    panels = validate_panels(selected, *img.size)
+                                row=page_files(img,formats,api_key if use_ai else None,progress,Path(tmp),page,name,dpi,review,layout,panels)
                             except Exception as exc:
                                 recovery=page/"dialogue-recovery.json"
                                 if recovery.exists():
@@ -386,7 +397,7 @@ def convert_page(path, formats, use_ai=False, api_key="", progress=lambda _:None
                             f.replace(directory/f.name)
                 except Exception as exc:
                     if directory is not None:
-                        (directory/"report.json").write_text(json.dumps(dict(version="1.0.2",completed=i,failed_page=i+1,pages=stats),ensure_ascii=False,indent=2),encoding="utf8")
+                        (directory/"report.json").write_text(json.dumps(dict(version="1.0.3",completed=i,failed_page=i+1,pages=stats),ensure_ascii=False,indent=2),encoding="utf8")
                         raise ValueError(f"{i+1}ページ目で停止。完了した{i}ページは「{directory.name}」に保存。{exc}") from exc
                     raise
         balloons=sum(row["balloons"] for row in stats)
@@ -403,6 +414,6 @@ def convert_page(path, formats, use_ai=False, api_key="", progress=lambda _:None
             if scores:
                 summary+=f" ／ 線画IoU（最低）{min(scores):.1%}"
             summary+=f" ／ 候補 {sum(r['candidates'] for r in stats)}件"
-        (directory/"report.json").write_text(json.dumps(dict(version="1.0.2",summary=summary,
+        (directory/"report.json").write_text(json.dumps(dict(version="1.0.3",summary=summary,
             mode="AI" if use_ai and stats else "local",pages=stats),ensure_ascii=False,indent=2),encoding="utf8")
         return PageResult(directory,summary)

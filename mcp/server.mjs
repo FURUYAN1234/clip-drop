@@ -47,7 +47,7 @@ async function handle({method,params={}}){
   if(method==='initialize'){
     initialized=true;
     return {protocolVersion:versions.includes(params.protocolVersion)?params.protocolVersion:versions[0],
-            capabilities:{tools:{listChanged:false}},serverInfo:{name:'clip-drop',version:'1.0.2'}};
+            capabilities:{tools:{listChanged:false}},serverInfo:{name:'clip-drop',version:'1.0.3'}};
   }
   if(method==='ping')return {};
   if(!ready)throw -32600;

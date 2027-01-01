@@ -39,6 +39,8 @@ class ConversionJob:
     cancelled: object = field(default=None, repr=False)
 
     review: object = field(default=None, repr=False)
+    layout: str = "flat"
+    panel_picker: object = field(default=None, repr=False)
 
     @property
     def meta(self):

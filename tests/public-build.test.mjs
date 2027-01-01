@@ -60,12 +60,12 @@ test('README headings, prose and image descriptions are bilingual', async () => 
   }
 });
 
-test('v1.0.2 release docs link the new release assets, keep v1.0.1 hold and unsigned warnings, and document in-app updates', async () => {
+test('v1.0.3 release docs link the new release assets, keep v1.0.1 hold and unsigned warnings, and document in-app updates', async () => {
   const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
   const zipUrl = `https://github.com/FURUYAN1234/clip-drop/releases/download/v${pkg.version}/CLIP-Drop-v${pkg.version}-win-x64.zip`;
   const pdfUrl = `https://github.com/FURUYAN1234/clip-drop/releases/download/v${pkg.version}/CLIP-Drop-manual.pdf`;
 
-  for (const path of ['README.md', 'docs/v1.0.2.md']) {
+  for (const path of ['README.md', 'docs/v1.0.3.md']) {
     const doc = await readFile(new URL('../' + path, import.meta.url), 'utf8');
     assert.ok(doc.includes(zipUrl), `Missing ZIP URL in ${path}`);
     assert.ok(doc.includes(pdfUrl), `Missing PDF URL in ${path}`);

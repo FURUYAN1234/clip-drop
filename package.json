@@ -1,13 +1,13 @@
 {
   "name": "clip-drop",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "CLIP Drop Windows download and guide",
   "engines": {
     "node": ">=22.15"
   },
   "scripts": {
-    "test": "node --test tests/public-build.test.mjs",
+    "test": "node --test tests/public-build.test.mjs tests/step4-layer-layout.test.mjs",
     "build": "node scripts/build-public.mjs",
     "postbuild": "node scripts/web-security.mjs --verify-dist",
     "release:preflight": "powershell -ExecutionPolicy Bypass -File ..\\scripts\\release_app_preflight.ps1 -App clip-drop",

@@ -231,7 +231,8 @@ def editable_ink(art, materials):
     return lines, clean
 
 
-def export_page(source, destination, *, prepared=None, dpi=72, substitutions=None):
+def export_page(source, destination, *, prepared=None, dpi=72, substitutions=None,
+                layout="flat", panels=(), entries=(), balloon_owners=()):
     with source.open("rb") as stream, ExitStack() as connections:
         pending, letters = [], []
         records = read_page(stream, pending)
@@ -243,6 +244,7 @@ def export_page(source, destination, *, prepared=None, dpi=72, substitutions=Non
         below = empty
         expected_layers = []
         overlays = []
+        bodies = []
         while True:
             try:
                 _, _, layer_name, x, y, pixels = next(records)
@@ -264,10 +266,11 @@ def export_page(source, destination, *, prepared=None, dpi=72, substitutions=Non
             canvas = np.zeros_like(art)
             canvas[y:y+h, x:x+w] = pixels
             below = document.add_raster_layer(layer_name, canvas, below=below)
+            bodies.append(below)
             overlays.append((x, y, pixels))
             expected_layers.append(layer_name)
         original = document.add_raster_layer(name, art, below=below)
-        if materials is not None:
+        if materials is not None and layout == "flat":
             owners = materials & 127
             if not np.array_equal(owners > 0, art[:, :, 3] > 0):
                 raise ValueError("invalid-image")
@@ -307,6 +310,9 @@ def export_page(source, destination, *, prepared=None, dpi=72, substitutions=Non
             from dialogue_layers import add_lettering
             lettering = add_lettering(document, empty, letters)
         document.remove_layer(empty)
+        if layout != "flat":
+            from layer_groups import organize, verify
+            proof = organize(document, original, art, layout, panels, entries, bodies, lettering, materials, balloon_owners)
         # The blank template thumbnail is independent of the editable layers.
         # Raster records arrive top first. Original glyphs sit above balloons.
         preview = Image.fromarray(art).copy()
@@ -325,6 +331,8 @@ def export_page(source, destination, *, prepared=None, dpi=72, substitutions=Non
         saved = with_readback.con.execute("SELECT ImageWidth, ImageHeight, ImageData FROM CanvasPreview").fetchone()
         if saved is None or tuple(saved) != thumbnail:
             raise ValueError("readback-failed")
+        if layout != "flat":
+            verify(with_readback, proof, art, materials)
         actual_names = {layer["LayerName"] for _, layer, _ in with_readback.layer_tree()}
         if (with_readback.canvas["width"], with_readback.canvas["height"], with_readback.canvas["dpi"]) != (width, height, dpi):
             raise ValueError("readback-failed")

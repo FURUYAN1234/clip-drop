@@ -1,4 +1,4 @@
-"""Mock-based UI and queue tests for CLIP Drop v1.0.2 (no GUI/network)."""
+"""Mock-based UI and queue tests for CLIP Drop v1.0.3 (no GUI/network)."""
 from dataclasses import dataclass
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_loader
@@ -158,6 +158,7 @@ def load_clip_drop(convert_fn, convert_page_fn, verify_key_fn, filedialog_mock=N
     fake_tk.Label = FakeWidget
     fake_tk.Button = FakeWidget
     fake_tk.Checkbutton = FakeWidget
+    fake_tk.Radiobutton = FakeWidget
     fake_tk.Entry = FakeWidget
     fake_tk.Toplevel = FakeWidget
 
@@ -225,8 +226,8 @@ class ClipDropUiTests(TestCase):
             lambda *a: FakePageResult(Path('.'), 'ok'),
             lambda _k: 'OpenAI',
         )
-        self.assertEqual(mod.APP_VERSION, 'v1.0.2')
-        self.assertEqual(mod.APP_TITLE, 'CLIP Drop v1.0.2')
+        self.assertEqual(mod.APP_VERSION, 'v1.0.3')
+        self.assertEqual(mod.APP_TITLE, 'CLIP Drop v1.0.3')
         self.assertEqual(mod.VALID_PROVIDERS, frozenset({'OpenAI'}))
 
         app = mod.DropWindow()
@@ -560,6 +561,23 @@ class ClipDropUiTests(TestCase):
         self.assertEqual(app.verified_api_key, 'sk-good-new-key-2222')
         self.assertEqual(app.change_key_btn.config['text'], 'APIキー再設定…')
 
+    def test_panel_choice_in_queue_and_mcp(self):
+        calls = []
+        def save(path, *args, layout='flat', panel_picker=None):
+            calls.append((layout, panel_picker))
+            return FakePageResult(Path('.'), '完了')
+        mod = load_clip_drop(None, save, lambda key: 'OpenAI')
+        app = mod.DropWindow()
+        app.on_api_connected('OpenAI', 'sk-proj-snap-99999999')
+        app.key_dialog.close()
+        app.layout_var.set('panels')
+        app.enqueue(['one.png'])
+        app.enqueue(['two.png'], mcp_formats=('clip',))
+        app.layout_var.set('flat')
+        app.enqueue(['three.png'])
+        self.assertTrue(wait_until(lambda: app.active == 0, app))
+        self.assertEqual(calls, [('panels',app.pick_panels),('panels',app.pick_panels),('flat',None)])
+
     def test_connected_conversion_snapshots_tiff_clip_and_disconnect_relock(self):
         first_started = Event()
         release_first = Event()
@@ -570,7 +588,10 @@ class ClipDropUiTests(TestCase):
             clip_calls.append(path)
             return FakeClipResult(Path(path).parent / 'clip_out')
 
-        def fake_convert_page(path, formats, use_ai, api_key, progress):
+        def fake_convert_page(path, formats, use_ai, api_key, progress, *, layout='flat', panel_picker=None):
+            if path.name == 'page1.png':
+                self.assertEqual(layout, 'materials')
+                self.assertIsNone(panel_picker)
             page_calls.append((path, formats, use_ai, api_key))
             progress(f'{path.name} の吹き出しを分離中')
             if path.name == 'page1.png':
@@ -650,7 +671,7 @@ class ClipDropUiTests(TestCase):
             started, release = Event(), Event()
             calls = []
 
-            def convert(path, *args):
+            def convert(path, *args, **kwargs):
                 calls.append(path.name)
                 started.set()
                 release.wait(2)

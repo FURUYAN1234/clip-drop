@@ -1,7 +1,9 @@
+import {panelOrder} from './layer-layout.mjs';
 import {DOMParser, XMLSerializer} from '@xmldom/xmldom';
 import {decode as decodePng, encode as encodePng} from 'fast-png';
 import {readPsd, writePsdUint8Array} from 'ag-psd';
 import {photoshopShape} from './manga-psd-path.js';
+import {panelMap, splitArtwork, objectOwner, rectOwner, folderName} from './layer-layout.mjs';
 
 const inkscape = 'http://www.inkscape.org/namespaces/inkscape';
 const ns = 'http://www.w3.org/2000/svg';
@@ -136,6 +138,33 @@ function readLayeredPage(source, original) {
   return {root, width, height, groups, byId, base};
 }
 
+function collectBalloons(root) {
+  const found = [];
+  const walk = node => {
+    for (const child of elements(node)) {
+      if (/^balloon-\d+$/.test(child.getAttribute('id') || '')) found.push(child);
+      else walk(child);
+    }
+  };
+  walk(root);
+  return found.sort((a, b) => Number(a.getAttribute('id').slice(8)) - Number(b.getAttribute('id').slice(8)));
+}
+
+function balloonOwner(split, bubble) {
+  const marked = bubble.getAttribute('data-panel');
+  if (marked !== null && marked !== '' && Number.isInteger(Number(marked))) return Number(marked);
+  const bounds = Array.from(bubble.getElementsByTagName('path'), path =>
+    photoshopShape(path.getAttribute('d'), position(path)).bounds).filter(box => box && box[2] > box[0] && box[3] > box[1]);
+  if (!bounds.length) return 0;
+  const box = {
+    left: Math.floor(Math.min(...bounds.map(item => item[0]))),
+    top: Math.floor(Math.min(...bounds.map(item => item[1]))),
+    right: Math.ceil(Math.max(...bounds.map(item => item[2]))),
+    bottom: Math.ceil(Math.max(...bounds.map(item => item[3]))),
+  };
+  return split.panels ? rectOwner(split.panels, box) : objectOwner(split, box);
+}
+
 function readBalloon(bubble, byId) {
   const groups = elements(elements(bubble)[0]);
   const id = bubble.getAttribute('id');
@@ -163,10 +192,10 @@ function* readMaterials(groups,width,height) {
 
 // A single byte per pixel avoids transferring a stack of full-size bitmaps
 // to the native process. Zero is transparent. Bit 7 marks the optional guide.
-function clipMaterials(groups,base){
+function clipMaterials(groups,base,tiles){
   const {width,height}=base;
   let map;
-  for(const {id,layer} of readMaterials(groups,width,height)){
+  for(const {id,layer} of tiles ? tiles.map(layer=>({id:layer.id,layer})) : readMaterials(groups,width,height)){
     map??=new Uint8Array(width*height);
     const {left,top,imageData:{width:w,height:h,data}}=layer;
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -186,13 +215,13 @@ function clipMaterials(groups,base){
   return encodePng({width,height,depth:8,channels:1,data:map});
 }
 
-export function buildClipPayload(source, render, original) {
+export function buildClipPayload(source, render, original, tiles) {
   const {root, width, height, groups, byId, base} = readLayeredPage(source, original);
 
   if (width > 8192 || height > 8192 || width * height > 40_000_000)
     throw Error('CLIPの保存上限は一辺8192px、4000万画素です。');
   const renders = [{name: '絵（フキダシなし・原寸）', left: 0, top: 0, imageData: base}];
-  for (const bubble of elements(byId(groups, 'balloons'))) {
+  for (const bubble of collectBalloons(root)) {
     const {body, lettering} = readBalloon(bubble, byId);
     const name = nameOf(bubble);
     const countBefore = renders.length;
@@ -214,7 +243,7 @@ export function buildClipPayload(source, render, original) {
     depth: 8, channels: 4,
   }));
   const records = renders.map(({name, left, top, dialogue}, i) => ({name, left, top, dialogue, bytes: images[i].byteLength}));
-  const materials = clipMaterials(groups, base);
+  const materials = clipMaterials(groups, base, tiles);
   const manifest = new TextEncoder().encode(JSON.stringify({width, height, records, ...(materials.length && {materialBytes: materials.length}), productionBytes: 0}));
   const header = new DataView(new ArrayBuffer(4));
   header.setUint32(0, manifest.byteLength, true);
@@ -224,10 +253,11 @@ export function buildClipPayload(source, render, original) {
 
 // This consumes the verified SVG from the same save session. Each vector source
 // stays embedded, including tile clips, tapered line outlines and width data.
-export function buildMangaPsd(source, render, onProgress = () => {}, dpi = 72, original) {
+export function buildMangaPsd(source, render, onProgress = () => {}, dpi = 72, original, layout) {
   const {root, width, height, groups, byId, base} = readLayeredPage(source, original);
+  const mode = layout?.layout || 'flat';
 
-  const paper = {name: '絵（原寸ラスター・フキダシなし）', imageData: base};
+  const paper = {name: '絵（原寸ラスター・フキダシなし）', imageData: base, hidden: mode !== 'flat'};
   const composite = {...base, data: base.data.slice()};
   const art = byId(groups, 'art-vector');
   const defs = elements(groups.find(child => child.localName === 'defs'));
@@ -260,7 +290,8 @@ export function buildMangaPsd(source, render, onProgress = () => {}, dpi = 72, o
     blendMode: 'normal', ...artOpacity(art, base)};
   const bubbles = [];
   let matches = 0;
-  for (const bubble of elements(byId(groups, 'balloons'))) {
+  const balloonNodes = collectBalloons(root);
+  for (const bubble of balloonNodes) {
     const number = bubbles.length + 1;
     onProgress('フキダシ ' + number + ' の形と台詞を格納中');
     const {body, lettering} = readBalloon(bubble, byId);
@@ -281,28 +312,66 @@ export function buildMangaPsd(source, render, onProgress = () => {}, dpi = 72, o
     horizontalResolution:dpi, horizontalResolutionUnit:'PPI', widthUnit:'Inches',
     verticalResolution:dpi, verticalResolutionUnit:'PPI', heightUnit:'Inches'}};
   const parts=Array.from(readMaterials(groups,width,height),entry=>entry.layer);
-  const children=[paper,vectors];
-  if(parts.length)children.push({name:'絵の分解（原寸）',hidden:true,opened:false,children:parts});
-  children.push(balloons);
+  let children=[paper,vectors];
+  if(mode==='flat'){
+    if(parts.length)children.push({name:'絵の分解（原寸）',hidden:true,opened:false,children:parts});
+    children.push(balloons);
+  }else if(mode==='materials'){
+    if(!parts.length)throw Error('素材別の分解レイヤーを確認できませんでした。');
+    children.push({name:'絵の分解（原寸）',hidden:false,opened:false,children:parts});
+    children.push(balloons);
+  }else if(mode==='panels'){
+    if(!parts.length)throw Error('コマ別の分解レイヤーを確認できませんでした。');
+    const split=panelMap(layout.panels,width,height);
+    const folders=new Map();
+    const get=id=>{
+      if(!folders.has(id))folders.set(id,{name:folderName(id),opened:false,children:[]});
+      return folders.get(id);
+    };
+    for(const part of parts)for(const [id,piece] of splitArtwork(split,part))get(id).children.push(piece);
+    for(const [index,bubble] of bubbles.entries())get(balloonOwner(split,balloonNodes[index])).children.push(bubble);
+    children.push({name:'絵の分解（原寸）',hidden:true,opened:false,children:parts});
+    children.push(...[...folders].sort(([a],[b])=>panelOrder(a)-panelOrder(b)).map(([,group])=>group).filter(group=>group.children.length));
+  }else throw Error('レイヤーの整理方法を確認してください。');
   const bytes = writePsdUint8Array({width, height, imageData: composite, children, linkedFiles, imageResources},
     {noBackground: true, invalidateTextLayers: true});
   onProgress('PSDのレイヤーと原寸を検査中');
   const check = readPsd(bytes, {skipLayerImageData: true, skipCompositeImageData: true, skipThumbnail: true, skipLinkedFilesData: true});
   const [baseCheck, vectorCheck] = check.children || [];
-  const balloonCheck = check.children?.at(-1);
-  if(parts.length){
+  const nested = nodes => (nodes || []).flatMap(node => [node, ...nested(node.children)]);
+  const balloonCheck = {children: bubbles.map(bubble => nested(check.children).find(actual => actual.name === bubble.name))};
+  if(mode==='flat' && parts.length){
     const group=check.children?.[2];
     if(!group?.hidden || group.children?.length!==parts.length || parts.some((p,i)=>{
       const item=group.children[i];
       return item.name!==p.name || Boolean(item.hidden)!==p.hidden || item.left!==p.left || item.top!==p.top;
     }))throw Error('PSDの分解レイヤーの名前、表示状態、位置を確認できませんでした。');
   }
+  if(mode==='materials'){
+    const group=check.children?.[2];
+    if(group?.hidden || group?.children?.length!==parts.length || parts.some((p,i)=>{
+      const item=group.children[i];
+      return item.name!==p.name || Boolean(item.hidden)!==p.hidden || item.left!==p.left || item.top!==p.top;
+    }))throw Error('PSDの素材別レイヤーの名前、表示状態、位置を確認できませんでした。');
+  }
+  if(mode==='panels'){
+    const names=children.map(layer=>layer.name);
+    if((check.children||[]).map(layer=>layer.name).join('\0')!==names.join('\0'))
+      throw Error('PSDのコマ階層を確認できませんでした。');
+    const same=(a,b)=>a.length===b.length&&a.every((item,i)=>item.name===b[i].name&&
+      Boolean(item.hidden)===Boolean(b[i].hidden)&&same(item.children||[],b[i].children||[]));
+    if(!same(children,check.children))throw Error('PSDのコマ階層・表示状態が一致しません。');
+  }
   if (check.imageResources?.resolutionInfo?.horizontalResolution !== dpi ||
-    check.imageResources?.resolutionInfo?.verticalResolution !== dpi || check.width !== width || check.height !== height || check.children?.length !== children.length || !baseCheck || baseCheck.hidden ||
-    !vectorCheck?.hidden || balloonCheck?.hidden || balloonCheck?.children?.length !== bubbles.length ||
+    check.imageResources?.resolutionInfo?.verticalResolution !== dpi || check.width !== width || check.height !== height || check.children?.length !== children.length || !baseCheck || Boolean(baseCheck.hidden)!==(mode!=='flat') ||
+    !vectorCheck?.hidden || balloonCheck.children.some(item=>!item) || balloonCheck.children.length !== bubbles.length ||
     vectorCheck.children?.length !== objects.length || (check.linkedFiles || []).length !== linkedFiles.length ||
     (vectorCheck.children || []).some((layer, index) => layer.placedLayer?.type !== 'vector' ||
       !check.linkedFiles.some(file => file.id === layer.placedLayer.id && file.name === linkedFiles[index].name)))
+    throw Error('PSDの原寸、レイヤーまたは埋め込みベクターを確認できませんでした。');
+  if(mode==='flat' && (check.children?.at(-1)?.hidden || check.children?.at(-1)?.children?.length !== bubbles.length))
+    throw Error('PSDの原寸、レイヤーまたは埋め込みベクターを確認できませんでした。');
+  if(mode==='materials' && (check.children?.at(-1)?.hidden || check.children?.at(-1)?.children?.length !== bubbles.length))
     throw Error('PSDの原寸、レイヤーまたは埋め込みベクターを確認できませんでした。');
   for (const [i, bubble] of bubbles.entries()) {
     const expected = bubble.children.find(layer => layer.text);

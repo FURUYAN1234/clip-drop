@@ -1,8 +1,10 @@
+import {panelOrder} from './layer-layout.mjs';
 // STEP4 desktop adapter. Only generated PNGs and internal filenames enter this worker.
 import {readFileSync as read,writeFileSync as write} from 'node:fs';
 import {decode, encode} from 'fast-png';
 import {components,detectAtSize,findBalloons,bubbleMasks,printedPaths,balloonShape} from './manga-regions.mjs';
 import {buildClipPayload,buildMangaPsd} from './manga-psd.js';
+import {parseLayout,panelMap,balloonOwners,splitArtwork,materialLayers,materialMarkup,imageMarkup,folderName} from './layer-layout.mjs';
 import {initWasm,Resvg} from '@resvg/resvg-wasm';
 import {initializeCanvas} from 'ag-psd';
 initializeCanvas(()=>{throw Error('canvas')},(width,height)=>({width,height,data:new Uint8ClampedArray(width*height*4)}));
@@ -113,10 +115,12 @@ function render(svg){
 }
 const esc=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const layer=(id,label,body,visible=true)=>'<g id="'+id+'" inkscape:groupmode="layer" inkscape:label="'+label+'"'+(visible?'':' style="display:none"')+'>'+body+'</g>';
-const {entries,formats,dpi}=JSON.parse(read('plan.json','utf8'));
+const plan=JSON.parse(read('plan.json','utf8'));
+const {entries,formats,dpi}=plan;
 const back=read('base.png'), base=decode(back), pixels=base.data;
 if (base.width!==W||base.height!==H||base.channels!==4||!Number.isInteger(dpi)||dpi<1||dpi>1200) throw Error('invalid base');
-const bubbles=entries.map((item,i)=>{
+const layout=parseLayout(plan,W,H);
+const masks=entries.map(item=>{
   // Use exactly the accepted masks, including manual edits. Never re-detect on write.
   const {id: key,x: left,y: top,w: width,h: height,rimTone,hasRim}=item;
   if(!Number.isSafeInteger(key)||key<1)throw Error('invalid region');
@@ -126,8 +130,12 @@ const bubbles=entries.map((item,i)=>{
     return tile.data;
   };
   const a=plane('region');
-  const m={x:left,y:top,w:width,h:height,rimTone,hasRim,
+  return {x:left,y:top,w:width,h:height,rimTone,hasRim,
     text:plane('text'),body:a.map(v=>Number(v===2)),rim:plane('rim'),covered:a.map(v=>Number(v>0))};
+});
+const owners=layout.layout==='panels'?balloonOwners(layout.panels,masks):[];
+if(formats.includes('clip') && layout.layout==='panels')write('owners.json',JSON.stringify(owners));
+const bubbles=masks.map((m,i)=>{
   const entry=entries[i],id='balloon-'+(i+1);
   const shape=layer(id+'-body','形としっぽ',balloonShape(m,src,pixels,W));
   const glyphs=printedPaths(m.text,m,src,W);
@@ -137,18 +145,43 @@ const bubbles=entries.map((item,i)=>{
   const live='<text font-family="Yu Mincho" font-size="'+size+'" writing-mode="'+(v?'tb':'lr')+'">'+spans+'</text>';
   const lettering=layer(id+'-glyphs','印刷字形',glyphs)+layer(id+'-text','編集用テキスト',live,false);
   return layer(id,'フキダシ '+(i+1),'<g transform="translate('+m.x+' '+m.y+')">'+shape+layer(id+'-lettering','台詞',lettering)+'</g>');
-}).join('');
-const raster=layer('art-raster','絵（原寸）','<image width="'+W+'" height="'+H+'" xlink:href="data:image/png;base64,'+(formats.includes('svg')?back.toString('base64'):'')+'"/>');
+});
+const rasterHref='data:image/png;base64,'+(formats.includes('svg')||layout.layout!=='flat'?back.toString('base64'):'');
+const raster=layer('art-raster','絵（原寸）','<image width="'+W+'" height="'+H+'" xlink:href="'+rasterHref+'"/>',layout.layout==='flat');
 const vector=layer('art-vector','絵（ベクター）',layer('art-colors','輪郭・黒ベタ',read('outline.xml','utf8'))+layer('art-ink','ペン線',read('ink.xml','utf8'),false),false);
-const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><defs/>'+raster+vector+layer('balloons','フキダシ',bubbles)+'</svg>';
+const header='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><defs/>';
+const classic=header+layer('art-raster','絵（原寸）','<image width="'+W+'" height="'+H+'" xlink:href="data:image/png;base64,'+(formats.includes('svg')?back.toString('base64'):'')+'"/>')+vector+layer('balloons','フキダシ',bubbles.join(''))+'</svg>';
+let svg=classic, materials;
+if(layout.layout!=='flat'){
+  materials=materialLayers(pixels,W,H);
+  const materialGroup=visible=>layer('art-materials','絵の分解（原寸）',materials.map(part=>materialMarkup(part,imageMarkup(part))).join(''),visible);
+  if(layout.layout==='materials' && (formats.includes('svg') || formats.includes('psd'))){
+    svg=header+raster+vector+materialGroup(true)+layer('balloons','フキダシ',bubbles.join(''))+'</svg>';
+  }else if(formats.includes('svg') || formats.includes('psd')){
+    const split=panelMap(layout.panels,W,H);
+    const folders=new Map(split.ids.map(id=>[id,[]]));
+    for(const part of materials){
+      for(const [id,piece] of splitArtwork(split,part)){
+        folders.get(id).push(layer('panel-'+id+'-material-'+part.id,piece.name,imageMarkup(piece),!piece.hidden));
+      }
+    }
+    masks.forEach((m,i)=>{
+      const owner=owners[i];
+      folders.get(owner).push(bubbles[i].replace('<g id="balloon-'+(i+1)+'"','<g id="balloon-'+(i+1)+'" data-panel="'+owner+'"'));
+    });
+    const grouped=[...folders].filter(([,children])=>children.length).sort(([a],[b])=>panelOrder(a)-panelOrder(b))
+      .map(([id,children])=>layer('panel-'+id,folderName(id),children.join(''))).join('');
+    svg=header+raster+vector+materialGroup(false)+layer('balloons','フキダシ','',false)+grouped+'</svg>';
+  }
+}
 if(formats.includes('svg'))write('out.svg',svg.replace('width="'+W+'" height="'+H+'" viewBox=',
   'width="'+W/dpi+'in" height="'+H/dpi+'in" data-dpi="'+dpi+'" viewBox='));
 if(formats.includes('psd')||formats.includes('clip')){
   await initWasm(read(new URL('../node_modules/@resvg/resvg-wasm/index_bg.wasm',import.meta.url)));
   if(formats.includes('psd')){
-    const psd=buildMangaPsd(svg,render,undefined,dpi,base);
+    const psd=buildMangaPsd(svg,render,undefined,dpi,base,layout);
     if(psd.editableTextCount!==entries.length)throw Error('missing PSD type');
     write('out.psd',new Uint8Array(await psd.file.arrayBuffer()));
   }
-  if(formats.includes('clip'))write('out.bin',new Uint8Array(await buildClipPayload(svg,render,base).arrayBuffer()));
+  if(formats.includes('clip'))write('out.bin',new Uint8Array(await buildClipPayload(classic,render,base,materials).arrayBuffer()));
 }
