@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -179,16 +180,22 @@ class PageTests(unittest.TestCase):
         self.assertEqual(json.loads((dest/"report.json").read_bytes())["completed"],1)
 
     def test_short_dialogue_sent_for_recognition(self):
-        for words in ("え？","No!","WHAT? NOW?","ミク、そっち！"):
-            im=Image.new("RGB",(660,830),"white")
-            draw=ImageDraw.Draw(im)
-            draw.ellipse((150,240,510,480),outline="black",width=4)
-            font=ImageFont.truetype("C:/Windows/Fonts/yumin.ttf",24)
-            draw.text((330,360),words,anchor="mm",font=font,fill="black")
-            im.save(self.page)
-            with patch("manga.analyze",return_value=[]) as check:
-                manga.convert_page(self.page,("svg",),True,"stub")
-                self.assertTrue(check.called and check.call_args.args[2],words)
+        folder = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
+        fonts = [folder / name for name in ("yumin.ttf", "msgothic.ttc", "YuGothR.ttc")
+                 if (folder / name).is_file()]
+        self.assertTrue(fonts, "Install the Windows Japanese supplemental fonts")
+        for path in fonts:
+            with self.subTest(font=path.name):
+                font = ImageFont.truetype(path, 24)
+                for words in ("え？","No!","WHAT? NOW?","ミク、そっち！"):
+                    im=Image.new("RGB",(660,830),"white")
+                    draw=ImageDraw.Draw(im)
+                    draw.ellipse((150,240,510,480),outline="black",width=4)
+                    draw.text((330,360),words,anchor="mm",font=font,fill="black")
+                    im.save(self.page)
+                    with patch("manga.analyze",return_value=[]) as check:
+                        manga.convert_page(self.page,("svg",),True,"stub")
+                        self.assertTrue(check.called and check.call_args.args[2],words)
 
     def test_background_failure_recovers_text(self):
         def sample(api,page,rows):
