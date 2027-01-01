@@ -4,6 +4,12 @@
 >
 > Microsoft Defender flagged the Windows launcher. We have asked Microsoft to investigate a possible false positive. Please do not use v1.0.1, restore quarantined files or change your security settings. We are developing v1.0.2. / Windows 版の起動ファイルが Microsoft Defender で検出されたため、v1.0.1 の配布を一時停止しています。誤検知の可能性について Microsoft に解析を依頼しました。確認が済むまで、この版の使用はお控えください。検疫からの復元や保護設定の変更はしないでください。現在、v1.0.2 を開発中です。
 
+> **Windows warnings on first launch / 【再配布時の Windows の警告について】**
+>
+> The v1.0.2 development build is unsigned. Windows may show a blue “Windows protected your PC” screen or a warning that the publisher could not be verified. In our test, we marked a local copy of the ZIP as originating from the Internet. Windows displayed the publisher warning. The message can vary by device. / 開発中の v1.0.2 はコード署名がないため、ダウンロード後の初回起動時に、青い「Windows によって PC が保護されました」という画面や、「発行元を確認できませんでした」という警告が出ることがあります。今回の検証用 PC では、インターネットから取得した条件を再現したところ、発行元の警告が表示されました。表示は環境によって異なります。
+>
+> These warnings differ from the Microsoft Defender detection and quarantine of v1.0.1. Cancel the prompt and keep protection enabled. / これらは、v1.0.1 で起きた Microsoft Defender の検出・検疫とは別の警告です。警告が出たらいったんキャンセルし、保護設定は変更しないでください。
+
 **Move balloons and edit dialogue on a flattened page.** The Windows app accepts scans and PNGs with panel borders. You do not need the original project or script. It works best with white balloons. Connect to OpenAI before converting. / **絵と台詞が一枚になった原稿でも、吹き出しを動かし、文字を打ち直せます。** Windows用のアプリです。コマ枠が入ったPNGやスキャン画像も、元の制作データや台本なしで扱えます。白地の吹き出しが主な対象です。変換の前にOpenAIへの接続が必要です。
 
 Drop flattened manga pages to separate speech balloons, lettering and art. Choose TIFF, SVG, PSD and CLIP independently. Connect OpenAI before converting. Existing .clip conversion still writes SVG, PSD and PNG on this computer after that connection. MCP can queue image conversion after you confirm sending in the app. / 統合した漫画をドロップすると、吹き出し・文字・絵を分離します。TIFF・SVG・PSD・CLIPを個別に選べます。OpenAI接続後も既存の.clipはPC内でSVG・PSD・PNGに変換します。MCPからの画像変換はアプリ内で送信を許可すると始まります。
