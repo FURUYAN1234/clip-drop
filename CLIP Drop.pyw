@@ -5,7 +5,7 @@ from queue import Empty, Queue
 from threading import Event, Thread
 import cloud
 from clip_mcp import Bridge
-from manual_update import check_update
+from manual_update import check_update, install, acknowledge
 import os
 import sys
 import tkinter as tk
@@ -552,7 +552,7 @@ class DropWindow:
         tools_row = tk.Frame(body, background=PAPER)
         tools_row.pack(side='top', fill='x', pady=(6, 0))
         self.update_btn = tk.Button(
-            tools_row, text='更新を確認', command=lambda: check_update(self),
+            tools_row, text='更新を確認', command=lambda: check_update(self, APP_VERSION),
             font=('Yu Gothic UI', 8, 'bold'), background=DISABLED_BG,
             foreground=DISABLED_FG, activebackground=ACCENT_SOFT,
             activeforeground=ACCENT_ACTIVE, disabledforeground=DISABLED_FG,
@@ -906,7 +906,7 @@ class DropWindow:
             )
         self._set_button_style(self.manual_btn, connected, CARD, ACCENT)
         self._set_button_style(self.select_btn, connected, CARD, ACCENT)
-        self._set_button_style(self.update_btn, connected, CARD, ACCENT)
+        self._set_button_style(self.update_btn, connected and not getattr(self, 'updating', False), CARD, ACCENT)
         self._set_folder_enabled(connected and self.latest is not None)
         self._set_error_enabled(connected and bool(self.latest_error))
 
@@ -1092,6 +1092,9 @@ class DropWindow:
 
     def enqueue(self, paths, *, mcp_formats=None):
         """投入時点の設定をジョブへ固定して変換キューへ積む（未接続時は全形式ロック）。"""
+        if getattr(self, 'updating', False):
+            self.status.configure(text='更新処理が終わってから変換を開始してください。')
+            return
         raw_paths = [raw for raw in paths if raw]
         if not raw_paths:
             return
@@ -1301,6 +1304,10 @@ class DropWindow:
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--install-update']:
+        install(APP_VERSION)
+        raise SystemExit
     app = DropWindow()
-    app.enqueue(sys.argv[1:])
+    if not acknowledge(app.root, sys.argv[1:]):
+        app.enqueue(sys.argv[1:])
     app.root.mainloop()

@@ -196,7 +196,7 @@ class Bridge:
             self.buttons()
             a.status.configure(text='MCP 接続済み。変換の前に原稿と保存形式を確認します。')
         elif data.get('name') == 'clip_drop_convert':
-            if a.active or a.key_dialog or self.current:
+            if a.active or a.key_dialog or self.current or getattr(a, 'updating', False):
                 return dict(ok=False, message='処理中または設定中です。')
             args = data['args']
             path = image_path(self.folder, args['file'], self.suffixes)
@@ -211,7 +211,7 @@ class Bridge:
                             parent=a.root, default='no'):
                 return dict(ok=False, message='送信を取り消しました。')
             if (session is not self.stop or not alive(session) or time.monotonic() - received >= 110
-                    or not a.is_api_connected() or a.active
+                    or not a.is_api_connected() or a.active or getattr(a, 'updating', False)
                     or image_path(self.folder, path.name, self.suffixes) != path):
                 a.status.configure(text='MCPの確認が期限切れ、または切断されました。送信していません。')
                 raise ValueError

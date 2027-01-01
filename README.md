@@ -1,29 +1,29 @@
-# CLIP Drop ｜ Separate speech balloons and text from flattened manga / 統合した漫画から吹き出しと台詞を分離
+# CLIP Drop v1.0.2 ｜ Separate speech balloons and text from flattened manga / 統合した漫画から吹き出しと台詞を分離
 
-> **Windows v1.0.1 distribution paused / 【重要】CLIP Drop v1.0.1 配布一時停止のお知らせ（2027年1月1日）**
+> **Windows v1.0.1 remains paused / 【重要】CLIP Drop v1.0.1 引き続き利用停止のお知らせ**
 >
-> Microsoft Defender flagged the Windows launcher. We have asked Microsoft to investigate a possible false positive. Please do not use v1.0.1, restore quarantined files or change your security settings. We are developing v1.0.2. / Windows 版の起動ファイルが Microsoft Defender で検出されたため、v1.0.1 の配布を一時停止しています。誤検知の可能性について Microsoft に解析を依頼しました。確認が済むまで、この版の使用はお控えください。検疫からの復元や保護設定の変更はしないでください。現在、v1.0.2 を開発中です。
+> Microsoft Defender flagged the v1.0.1 Windows launcher. We have asked Microsoft to investigate a possible false positive. v1.0.1 remains suspended; please do not use v1.0.1, restore quarantined files or change your security settings. Please use v1.0.2 instead. / v1.0.1 の Windows 版起動ファイルが Microsoft Defender で検出されたため、v1.0.1 は引き続き利用・配布を停止しています。誤検知の可能性について Microsoft に調査を依頼済みです。v1.0.1 の使用、検疫からの復元、保護設定の変更はしないでください。今後は v1.0.2 をご利用ください。
 
-> **Windows warnings on first launch / 【再配布時の Windows の警告について】**
+> **Windows warnings on first launch / 【Windows 起動時の警告について】**
 >
-> The v1.0.2 development build is unsigned. Windows may show a blue “Windows protected your PC” screen or a warning that the publisher could not be verified. In our test, we marked a local copy of the ZIP as originating from the Internet. Windows displayed the publisher warning. The message can vary by device. / 開発中の v1.0.2 はコード署名がないため、ダウンロード後の初回起動時に、青い「Windows によって PC が保護されました」という画面や、「発行元を確認できませんでした」という警告が出ることがあります。今回の検証用 PC では、インターネットから取得した条件を再現したところ、発行元の警告が表示されました。表示は環境によって異なります。
+> CLIP Drop v1.0.2 is unsigned. On first launch after downloading, Windows may show a blue “Windows protected your PC” screen or a warning that the publisher could not be verified. The message can vary by device. / CLIP Drop v1.0.2 はコード署名がないため、ダウンロード後の初回起動時などに、青い「Windows によって PC が保護されました」という画面や、「発行元を確認できませんでした」という警告が出ることがあります。表示は環境によって異なります。
 >
-> These warnings differ from the Microsoft Defender detection and quarantine of v1.0.1. Cancel the prompt and keep protection enabled. / これらは、v1.0.1 で起きた Microsoft Defender の検出・検疫とは別の警告です。警告が出たらいったんキャンセルし、保護設定は変更しないでください。
+> These warnings differ from the Microsoft Defender detection and quarantine of v1.0.1. Do not disable Windows protection settings, add security exclusions or restore quarantined v1.0.1 files. If you are unsure when a warning appears, cancel and do not proceed. / これらは、v1.0.1 で起きた Microsoft Defender の検出・検疫とは別の警告です。Windows の保護設定の無効化、除外設定の追加、v1.0.1 の検疫ファイル復元はしないでください。警告が出て不安な場合はキャンセルしてください。
 
-**Move balloons and edit dialogue on a flattened page.** The Windows app accepts scans and PNGs with panel borders. You do not need the original project or script. It works best with white balloons. Connect to OpenAI before converting. / **絵と台詞が一枚になった原稿でも、吹き出しを動かし、文字を打ち直せます。** Windows用のアプリです。コマ枠が入ったPNGやスキャン画像も、元の制作データや台本なしで扱えます。白地の吹き出しが主な対象です。変換の前にOpenAIへの接続が必要です。
+Before upgrading, close other CLIP Drop windows and stop your MCP server. The prior folder, including any extra files, stays in the adjacent `CLIP-Drop-update-…/previous` directory. / 更新前に別の CLIP Drop と AI 側の MCP サーバーを終了してください。元のフォルダーに保存した変換結果などは、隣の `CLIP-Drop-update-…/previous` に旧版とともに残ります。
+
+**Move balloons and edit dialogue on a flattened page.** The Windows release accepts scans and PNGs with panel borders. You do not need the original project or script. It works best with white balloons. Connect to OpenAI before converting. / **絵と台詞が一枚になった原稿でも、吹き出しを動かし、文字を打ち直せます。** Windows用の正式版です。コマ枠が入ったPNGやスキャン画像も、元の制作データや台本なしで扱えます。白地の吹き出しが主な対象です。変換の前にOpenAIへの接続が必要です。
 
 Drop flattened manga pages to separate speech balloons, lettering and art. Choose TIFF, SVG, PSD and CLIP independently. Connect OpenAI before converting. Existing .clip conversion still writes SVG, PSD and PNG on this computer after that connection. MCP can queue image conversion after you confirm sending in the app. / 統合した漫画をドロップすると、吹き出し・文字・絵を分離します。TIFF・SVG・PSD・CLIPを個別に選べます。OpenAI接続後も既存の.clipはPC内でSVG・PSD・PNGに変換します。MCPからの画像変換はアプリ内で送信を許可すると始まります。
 
-[**GitHub Releases (Windows v1.0.1 ZIP paused) / GitHub Releases一覧（Windows版v1.0.1配布停止中）**](https://github.com/FURUYAN1234/clip-drop/releases) ・ [User and API guide (PDF) / 操作・API導入マニュアル（PDF）](https://furuyan1234.github.io/clip-drop/docs/CLIP-Drop-manual.pdf) ・ [v1.0.1 release notes / v1.0.1の更新内容](docs/v1.0.1.md)
+[**Download the Windows ZIP (v1.0.2) / Windows版ZIPをダウンロード（v1.0.2）**](https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.2/CLIP-Drop-v1.0.2-win-x64.zip) ・ [User and API guide (PDF) / 操作・API導入マニュアル（PDF）](https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.2/CLIP-Drop-manual.pdf) ・ [v1.0.2 release notes / v1.0.2の更新内容](docs/v1.0.2.md)
 
-> **Development preview for v1.0.2 / 開発中の v1.0.2 の変更点**
+> **New in v1.0.2 / v1.0.2 の変更点**
 >
-> These instructions cover the unreleased v1.0.2 layout. Earlier versions use different paths. / 以下の操作手順とフォルダー構成は、正式配布前の v1.0.2 用です。旧版とはファイルの配置が異なります。
+> Windows v1.0.2 removes the outer launcher and replaces startup update checks with on-demand in-app updates. / Windows v1.0.2 では外側ランチャーを廃止し、起動時の更新通信をやめて「更新を確認」によるアプリ内更新へ切り替えました。
 >
-> Windows v1.0.2 simplifies the package layout and removes automatic updates. / Windows v1.0.2 ではパッケージ構成を簡素化し、自動更新を廃止しました。
->
-> - **Direct package layout / 直接起動の構成** — Removed the outer launcher, automatic updates, `app-<version>` folders, `CheckUpdate.exe` and `active-version.txt`. Extract the entire ZIP into a new empty folder and run `CLIP Drop/CLIP Drop.exe`. / 従来の外側ランチャー、自動更新、`app-版番号` フォルダー、`CheckUpdate.exe`、`active-version.txt` を廃止しました。新しい空のフォルダーへすべて展開し、`CLIP Drop/CLIP Drop.exe` を直接起動します。
-> - **Manual update check only / 手動での更新確認のみ** — After connecting to OpenAI, choosing “更新を確認” only opens [GitHub Releases](https://github.com/FURUYAN1234/clip-drop/releases) in your default browser. It does not download or apply updates automatically. / OpenAI接続後に「更新を確認」を押すと、既定ブラウザーで [GitHub Releases一覧](https://github.com/FURUYAN1234/clip-drop/releases) を開くだけになりました。自動ダウンロードや自動適用は行いません。
+> - **Direct launch layout / 直接起動の構成** — Removed the outer launcher, `app-<version>` folders, `CheckUpdate.exe` and `active-version.txt`. For initial setup, extract the entire ZIP into a new empty folder, keep the `CLIP Drop` folder name unchanged and launch `CLIP Drop/CLIP Drop.exe` directly. / 従来の外側ランチャー、`app-版番号` フォルダー、`CheckUpdate.exe`、`active-version.txt` を廃止しました。初回は新しい空のフォルダーへすべて展開し、`CLIP Drop` フォルダー名を変えずに `CLIP Drop/CLIP Drop.exe` を直接起動します。
+> - **On-demand in-app updates / 起動時通信なしのアプリ内更新** — CLIP Drop does not check for updates on startup. After connecting to OpenAI, choosing “更新を確認” checks official GitHub stable releases; if a newer stable release is found, after your confirmation it automatically downloads, verifies and extracts the update, closes the old app and launches the new app in the same location. Updates cannot run during conversion. API keys are neither saved nor carried over, so reconnect after the update. / 起動時に更新通信は行いません。OpenAI接続後に「更新を確認」を押すと公式GitHubの安定版を照合し、新しい安定版があれば確認後に自動で取得・検証・展開します。旧アプリを終了して新しい本体を同じ場所で起動します。変換中は更新できません。APIキーは保存・引き継ぎしないため、更新後に再接続してください。
 > - **Flat MCP and sample paths / MCPと検証原稿を直下へ配置** — Register `CLIP Drop/mcp/server.mjs` and, when using the bundled runtime, `CLIP Drop/_internal/node.exe`. Sample `.clip` files are placed directly under `CLIP Drop/samples`. / MCP登録は `CLIP Drop/mcp/server.mjs`、同梱ランタイムを使う場合は `CLIP Drop/_internal/node.exe` を指定します。検証用 `.clip` 原稿も直下の `CLIP Drop/samples` に配置します。
 
 > **Added in v1.0.1 / v1.0.1 での主な変更点**
@@ -42,11 +42,12 @@ Drop flattened manga pages to separate speech balloons, lettering and art. Choos
 [How vector conversion works at 1:44 / 1分44秒からベクター変換の仕組みを見る](https://youtu.be/eiG-JdE_9UU?t=104) ・ [Move one hair stroke at 2:59 / 2分59秒から髪の線を一本だけ動かす](https://youtu.be/eiG-JdE_9UU?t=179)
 
 <p>
-  <a href="https://furuyan1234.github.io/clip-drop/docs/CLIP-Drop-manual.pdf"><img src="assets/buttons/get-manual-pdf.png" alt="User and API guide (PDF) / 操作とAPI導入マニュアル（PDF）" width="260"></a>
+  <a href="https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.2/CLIP-Drop-v1.0.2-win-x64.zip"><img src="assets/buttons/download-stable.svg" alt="Windows ZIP (v1.0.2) / Windows版 ZIP（v1.0.2）" width="260"></a>
+  <a href="https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.2/CLIP-Drop-manual.pdf"><img src="assets/buttons/get-manual-pdf.png" alt="User and API guide (PDF) / 操作とAPI導入マニュアル（PDF）" width="260"></a>
   <a href="https://note.com/happy_duck780/n/n8a38199a75db"><img src="assets/buttons/read-note.png" alt="Read the introduction on note / noteで紹介記事を読む" width="260"></a>
 </p>
 
-[GitHub Releases (distribution paused) / GitHub Releases一覧（配布停止中）](https://github.com/FURUYAN1234/clip-drop/releases) · [Open the PDF guide / PDFマニュアル](https://furuyan1234.github.io/clip-drop/docs/CLIP-Drop-manual.pdf) · [Read the introduction on note / noteで紹介記事を読む](https://note.com/happy_duck780/n/n8a38199a75db)
+[Download Windows ZIP (v1.0.2) / Windows版ZIP（v1.0.2）](https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.2/CLIP-Drop-v1.0.2-win-x64.zip) · [Open the PDF guide / PDFマニュアル](https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.2/CLIP-Drop-manual.pdf) · [Read the introduction on note / noteで紹介記事を読む](https://note.com/happy_duck780/n/n8a38199a75db)
 
 ![Check balloon regions before uploading / API送信前に吹き出しの範囲を確認](assets/review-regions.png)
 
@@ -63,14 +64,14 @@ Drop flattened manga pages to separate speech balloons, lettering and art. Choos
 
 ### Convert your first page / 最初の１ページ
 
-1. Extract the entire Windows ZIP into a new empty folder. Open **CLIP Drop/CLIP Drop.exe**. No batch file or Python setup is required. / Windows版ZIPを新しい空のフォルダーへすべて展開し、**CLIP Drop/CLIP Drop.exe** を起動します。バッチやPythonの準備はいりません。
+1. For initial setup, extract the entire Windows ZIP into a new empty folder, keep the `CLIP Drop` folder name unchanged, and open **CLIP Drop/CLIP Drop.exe** directly. No outer launcher, batch file or Python setup is required. / 初回はWindows版ZIPを新しい空のフォルダーへすべて展開し、`CLIP Drop` フォルダー名を変えずに **CLIP Drop/CLIP Drop.exe** を直接起動します。外側ランチャーやバッチ、Pythonの準備はいりません。
 2. Paste your OpenAI key into the startup dialog. It closes when the required models appear in the list. Until then, conversion, the update check button and MCP controls are locked. The key stays in memory for this session. Use the API key settings to enter it again. / 起動時にAPIキーの窓が開きます。キーはファイルに保存されないため、起動ごとに接続します。OpenAIのキーを貼り、必要なモデルが一覧で確認できると窓だけが閉じます。接続するまで変換・「更新を確認」・MCPの操作は使えません。「APIキー設定…」から開き直し、キーを入れ直せます。
 3. Choose one or more formats and drop pages onto the window. Multiple pages run in order. / 保存形式を１つ以上選び、原稿を枠にドロップします。複数枚でも順に変換します。
 4. Open the results folder next to your original. Its name ends in “- CLIP Drop” with a number added if necessary. For SVG, PSD or CLIP, `report.json` lists dimensions and balloon counts. TIFF alone records a summary. / 「結果フォルダーを開く」を押します。原稿の隣に「原稿名 - CLIP Drop」ができ、同名なら連番になります。SVG・PSD・CLIPのいずれかを選ぶと、report.json で寸法と吹き出し数を確認できます。TIFFだけを選んだときは、概要のみを記録します。
 
 ![Windows v1.0.1 with output format checkboxes / v1.0.1 の画面と保存形式のチェック欄](assets/app-screen.png)
 
-*This screenshot shows v1.0.1. / この画面は配布停止中の v1.0.1 のものです。*
+*This screenshot shows the suspended v1.0.1 interface. / この画面は利用停止中の v1.0.1 のものです。*
 
 **Release inputs** include PNG, JPEG/JFIF, TIFF, GIF, WebP, BMP, AVIF, HEIC/HEIF and flattened PSD previews. Animations use the first frame and TIFF supports up to 100 pages. Limits are 512 MiB, 16,384 px on the longest side and 105 MP. Layered exports are scaled to fit 40 MP and, with CLIP selected, 8,192 px per side. CLIP allows 32 balloons. TIFF output is 8-bit. Convert 12-bit, inverted 16-bit and 32-bit integer or floating-point TIFFs to 8-bit first. Keep your originals. / **v1.0.2の入力**　PNG、JPEG／JFIF、TIFF、GIF、WebP、BMP、AVIF、HEIC／HEIF、PSDの合成画像。アニメは先頭のみ、複数ページTIFFは100ページまで。512MiB、長辺16,384px、1億500万画素が上限。レイヤー形式は4,000万画素まで、CLIPを含むときは長辺8,192pxまでです。上限を超えると縮小します。CLIPの吹き出しは32個までです。TIFFは８ビット出力です。12ビット、白黒反転16ビット、32ビット整数・浮動小数点などの特殊なTIFFは８ビットへ変換してから投入してください。元ファイルは保管してください。
 
@@ -106,7 +107,7 @@ Set `command` to Node.js 22 or later, or use the bundled `C:/Tools/CLIP Drop/_in
 
 The status tool returns the connection state, conversion state and latest result. The converter accepts filenames only, within the configured folder. / `clip_drop_status` は接続状態、変換状態、直近の結果を返します。フォルダー外のパスや、ファイル名以外の指定は受け付けません。
 
-When moving to a new version extracted into a new empty folder, update the MCP paths in your client to the new `CLIP Drop/mcp/server.mjs` (and `CLIP Drop/_internal/node.exe` if used) and restart MCP before removing the old folder. / 新しい版を別の空フォルダーへ展開して切り替える場合は、古いフォルダーを削除する前にAI側のMCP設定を新しい `CLIP Drop/mcp/server.mjs`（同梱ランタイムを使う場合は `CLIP Drop/_internal/node.exe`）へ更新し、MCPを再起動してください。
+After updating in place with “更新を確認”, reconnect to OpenAI in the new app and restart MCP in your AI client. If you manually extract a copy into a different empty folder, update the MCP paths in your client to the new `CLIP Drop/mcp/server.mjs` (and `CLIP Drop/_internal/node.exe` if used) and restart MCP before removing the old folder. / 「更新を確認」で同じ場所へ更新したあとは、新しい本体でOpenAIへ再接続し、AI側でMCPサーバーを再起動してください。手動で別の空フォルダーへ展開して切り替える場合は、古いフォルダーを削除する前にAI側のMCP設定を新しい `CLIP Drop/mcp/server.mjs`（同梱ランタイムを使う場合は `CLIP Drop/_internal/node.exe`）へ更新し、MCPを再起動してください。
 
 ### Tests and examples from v1.0.0 / v1.0.0での変換精度と作例
 
@@ -161,9 +162,9 @@ Ink IoU divides the number of pixels black in both images by the number black in
 
 ## Updates / 更新の確認
 
-Automatic updates, the outer launcher, `app-<version>` folders, `CheckUpdate.exe` and `active-version.txt` were removed in v1.0.2. After connecting to OpenAI, choosing **更新を確認** opens [GitHub Releases](https://github.com/FURUYAN1234/clip-drop/releases) in your default browser so you can check manually. It does not download files automatically or send your pages. / v1.0.2では従来の自動更新・外側ランチャー・`app-版番号`・`CheckUpdate.exe`・`active-version.txt` を廃止しました。OpenAIに接続してから「更新を確認」を押すと、既定ブラウザーで [GitHub Releases一覧](https://github.com/FURUYAN1234/clip-drop/releases) を手動で開くだけです。自動ダウンロードや原稿の送信は行いません。
+CLIP Drop v1.0.2 removes the outer launcher, `app-<version>` folders, `CheckUpdate.exe` and `active-version.txt`, and does not communicate over the network to check for updates on startup. For initial setup, extract the entire ZIP into a new empty folder, keep the `CLIP Drop` folder name unchanged and launch **CLIP Drop/CLIP Drop.exe** directly. / CLIP Drop v1.0.2 では従来の外側ランチャー、`app-版番号` フォルダー、`CheckUpdate.exe`、`active-version.txt` を廃止し、起動時に更新通信を行いません。初回は新しい空のフォルダーへすべて展開し、`CLIP Drop` フォルダー名を変えずに **CLIP Drop/CLIP Drop.exe** を直接起動します。
 
-When a newer Windows ZIP is available on GitHub Releases, extract the entire ZIP into a new empty folder and open **CLIP Drop/CLIP Drop.exe**. Do not overwrite an existing folder. If you use MCP, update the configured paths to the new folder before removing the old one. / GitHub Releasesに新しいWindows版ZIPが公開されたら、既存フォルダーへ上書きせず、新しい空のフォルダーへすべて展開して **CLIP Drop/CLIP Drop.exe** を起動します。MCPを使っている場合は、古いフォルダーを削除する前に設定パスを新しい展開先へ切り替えてください。
+After connecting to OpenAI, choosing **更新を確認** checks official GitHub stable releases without sending your pages. If a newer stable release is available, after your confirmation CLIP Drop automatically downloads, verifies and extracts the update, closes the old app and launches the new app in the same location. Updates cannot run while a conversion is in progress. API keys are not saved or carried over, so reconnect to OpenAI after the new app starts. If you use MCP, restart MCP in your AI client after updating. / OpenAIに接続したあと「更新を確認」を押すと、原稿を送信せずに公式GitHubの安定版を照合します。新しい安定版があれば、確認のうえ自動で取得・検証・展開し、旧アプリを終了して新しい本体を同じ場所で起動します。変換中は更新できません。APIキーは保存・引き継ぎしないため、新しい本体の起動後に再接続してください。MCPを使っている場合は、更新後にAI側でMCPを再起動してください。
 
 ## Opening a .clip file / クリスタの .clip を受け取ったら
 

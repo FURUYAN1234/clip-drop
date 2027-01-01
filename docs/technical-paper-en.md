@@ -1,8 +1,14 @@
 # Separating flattened manga and measuring two vector representations
 
-> Distribution of v1.0.1 is paused while Microsoft reviews a possible false positive. This document describes v1.0.1. The development version, v1.0.2, removes automatic updates. Selecting “更新を確認” opens the official releases page.
+> Distribution of v1.0.1 remains paused while Microsoft investigates a possible false positive (do not use v1.0.1, restore quarantined files or change security settings). Version 1.0.2 removes the outer launcher and startup update checks: for initial setup, extract the ZIP into a new empty folder, keep the CLIP Drop folder name unchanged and launch CLIP Drop.exe directly. After connecting to OpenAI, choosing “更新を確認” checks official GitHub stable releases and, after confirmation, automatically downloads, verifies and extracts a newer release, closes the old app and launches the new app in the same location (unavailable while converting; API keys are not saved or carried over, so reconnect). Because v1.0.2 is unsigned, Windows may display a blue “Windows protected your PC” screen or an unverified publisher warning on first launch (distinct from the v1.0.1 Defender detection; keep protection enabled).
 
-CLIP Drop v1.0.1 · Stable release · January 1, 2027
+CLIP Drop v1.0.2 · Stable release · January 1, 2027
+
+## Update and conversion checks in v1.0.2
+
+Only the update button checks for a newer stable release. After consent the app checks the ZIP against the official SHA-256 digest and verifies the extracted files. It refuses to switch while another window or the bundled MCP server is using the installation. The upgrade test used a simulated prior interface and release response with the candidate ZIP. Windows displayed publisher prompts. The prior interface exited and the new executable started at the same location.
+
+The restarted executable converted one 1,080 × 755 px manga image through the bundled MCP server. Reading the outputs back yielded 12 CLIP layers, including three separate balloon shapes and three editable dialogue layers. PSD and SVG contained the same three dialogue strings. Ink IoU was 98.3% for all three formats. The TIFF matched every RGB pixel of the input. This is a single example, not a prediction for other pages.
 
 ## Method
 

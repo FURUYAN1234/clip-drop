@@ -1,4 +1,5 @@
 """Create and check a Windows distribution ZIP from a PyInstaller onedir build."""
+import json
 from argparse import ArgumentParser
 from hashlib import sha256
 from importlib.metadata import distribution
@@ -66,6 +67,8 @@ def build_zip(app, archive, readme):
     entries['mcp/server.mjs'] = (readme.parent / 'mcp/server.mjs').read_bytes()
     validate_layout(entries)
     entries['README.md'] = readme.read_bytes()
+    version = json.loads((readme.parent / 'package.json').read_text('utf8'))['version']
+    entries['version.txt'] = ('v' + version + '\n').encode('ascii')
     entries[MANUAL_NAME] = (readme.parent / 'docs' / MANUAL_NAME).read_bytes()
     for sample in SAMPLE_NAMES:
         entries[f'samples/{sample}'] = (readme.parent / 'samples' / sample).read_bytes()
@@ -95,7 +98,7 @@ def verify_zip(archive):
         )
         if {prefix + item for item in sums} | {manifest} != set(listed):
             raise ValueError('Manifest file set differs from ZIP')
-        required = {'LICENSE', 'CLIP Drop.exe', 'mcp/server.mjs', 'README.md', MANUAL_NAME, *(f'samples/{name}' for name in SAMPLE_NAMES)}
+        required = {'version.txt', 'LICENSE', 'CLIP Drop.exe', 'mcp/server.mjs', 'README.md', MANUAL_NAME, *(f'samples/{name}' for name in SAMPLE_NAMES)}
         validate_layout(sums)
         if not required.issubset(sums):
             raise ValueError('Expected application files are missing')

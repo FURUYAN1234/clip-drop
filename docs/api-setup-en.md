@@ -1,4 +1,6 @@
-# CLIP Drop v1.0.1 — OpenAI setup
+# CLIP Drop v1.0.2 — OpenAI setup
+
+> Windows v1.0.1 remains paused while Microsoft investigates a possible false positive; do not use v1.0.1, restore quarantined files or change security settings. Version 1.0.2 is unsigned, so Windows may show a blue “Windows protected your PC” screen or an unverified publisher warning on first launch (distinct from the v1.0.1 Defender detection; do not disable protection settings or add exclusions). Version 1.0.2 removes the outer launcher and startup update checks: after connecting to OpenAI, choosing “更新を確認” checks official GitHub stable releases and, after confirmation, automatically downloads, verifies and extracts a newer release, closes the old app and launches the new app in the same location (unavailable while converting; API keys are not saved or carried over, so reconnect).
 
 Connect OpenAI before converting. The API key window opens at each launch, and conversion stays unavailable until the required models are listed. TIFF-only export, existing .clip conversion, optional preflight/region/dialogue review (“事前診断・吹き出し確認”), and difference viewing (“差分を見る”) do not send artwork. They still require the connection.
 
