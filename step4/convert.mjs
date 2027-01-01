@@ -7,7 +7,8 @@ import {initWasm,Resvg} from '@resvg/resvg-wasm';
 import {initializeCanvas} from 'ag-psd';
 initializeCanvas(()=>{throw Error('canvas')},(width,height)=>({width,height,data:new Uint8ClampedArray(width*height*4)}));
 const {width:W,height:H,data:src,channels}=decode(read('page.png'));
-if(channels!==4 || W*H>32000000) throw Error('invalid page');
+if(channels!==4 || W*H>40000000) throw Error('invalid page');
+if (process.argv[2]==='scan') {
 const regions=findBalloons(src,W,H);
 // Independent luminance passes recover aged paper and gaps between a rim and its foreground.
 const overlap=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*
@@ -79,7 +80,6 @@ const masks=regions.map(b=>{
   }
   return m;
 });
-if (process.argv[2]==='scan') {
   // Each candidate owns its own coverage. Overlaps cannot erase another rim.
   const entries=masks.map(({x,y,w,h,covered,text},i)=>{
     const tile=new Uint8Array(covered.length);
@@ -90,7 +90,10 @@ if (process.argv[2]==='scan') {
       if(text[j]){l=Math.min(l,u);r=Math.max(r,u);t=Math.min(t,v);b=Math.max(b,v);}
     }
     write('region-'+(i+1)+'.png',encode({width:w,height:h,channels:1,depth:8,data:tile}));
-    return {x,y,w,h,id:i+1,box:[l,t,r-l+1,b-t+1],vertical:regions[i].vertical.length<=regions[i].horizontal.length};
+    write('rim-'+(i+1)+'.png',encode({width:w,height:h,channels:1,depth:8,data:masks[i].rim}));
+    write('text-'+(i+1)+'.png',encode({width:w,height:h,channels:1,depth:8,data:text}));
+    const {rimTone,hasRim}=masks[i];
+    return {x,y,w,h,rimTone,hasRim,id:i+1,box:[l,t,r-l+1,b-t+1],vertical:regions[i].vertical.length<=regions[i].horizontal.length};
   });
   write('regions.json',JSON.stringify(entries));
   process.exit(0);
@@ -110,10 +113,21 @@ function render(svg){
 }
 const esc=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const layer=(id,label,body,visible=true)=>'<g id="'+id+'" inkscape:groupmode="layer" inkscape:label="'+label+'"'+(visible?'':' style="display:none"')+'>'+body+'</g>';
-const {entries,formats}=JSON.parse(read('plan.json','utf8'));
-const back=read('base.png'), pixels=decode(back).data;
+const {entries,formats,dpi}=JSON.parse(read('plan.json','utf8'));
+const back=read('base.png'), base=decode(back), pixels=base.data;
+if (base.width!==W||base.height!==H||base.channels!==4||!Number.isInteger(dpi)||dpi<1||dpi>1200) throw Error('invalid base');
 const bubbles=entries.map((item,i)=>{
-  const m=masks[item.id-1];
+  // Use exactly the accepted masks, including manual edits. Never re-detect on write.
+  const {id: key,x: left,y: top,w: width,h: height,rimTone,hasRim}=item;
+  if(!Number.isSafeInteger(key)||key<1)throw Error('invalid region');
+  const plane=prefix=>{
+    const tile=decode(read(prefix+'-'+key+'.png'));
+    if(tile.width!==width||tile.height!==height||tile.channels!==1)throw Error('mask size');
+    return tile.data;
+  };
+  const a=plane('region');
+  const m={x:left,y:top,w:width,h:height,rimTone,hasRim,
+    text:plane('text'),body:a.map(v=>Number(v===2)),rim:plane('rim'),covered:a.map(v=>Number(v>0))};
   const entry=entries[i],id='balloon-'+(i+1);
   const shape=layer(id+'-body','形としっぽ',balloonShape(m,src,pixels,W));
   const glyphs=printedPaths(m.text,m,src,W);
@@ -124,16 +138,17 @@ const bubbles=entries.map((item,i)=>{
   const lettering=layer(id+'-glyphs','印刷字形',glyphs)+layer(id+'-text','編集用テキスト',live,false);
   return layer(id,'フキダシ '+(i+1),'<g transform="translate('+m.x+' '+m.y+')">'+shape+layer(id+'-lettering','台詞',lettering)+'</g>');
 }).join('');
-const raster=layer('art-raster','絵（原寸）','<image width="'+W+'" height="'+H+'" xlink:href="data:image/png;base64,'+back.toString('base64')+'"/>');
+const raster=layer('art-raster','絵（原寸）','<image width="'+W+'" height="'+H+'" xlink:href="data:image/png;base64,'+(formats.includes('svg')?back.toString('base64'):'')+'"/>');
 const vector=layer('art-vector','絵（ベクター）',layer('art-colors','輪郭・黒ベタ',read('outline.xml','utf8'))+layer('art-ink','ペン線',read('ink.xml','utf8'),false),false);
 const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'"><defs/>'+raster+vector+layer('balloons','フキダシ',bubbles)+'</svg>';
-if(formats.includes('svg'))write('out.svg',svg);
+if(formats.includes('svg'))write('out.svg',svg.replace('width="'+W+'" height="'+H+'" viewBox=',
+  'width="'+W/dpi+'in" height="'+H/dpi+'in" data-dpi="'+dpi+'" viewBox='));
 if(formats.includes('psd')||formats.includes('clip')){
   await initWasm(read(new URL('../node_modules/@resvg/resvg-wasm/index_bg.wasm',import.meta.url)));
   if(formats.includes('psd')){
-    const psd=buildMangaPsd(svg,render);
+    const psd=buildMangaPsd(svg,render,undefined,dpi,base);
     if(psd.editableTextCount!==entries.length)throw Error('missing PSD type');
     write('out.psd',new Uint8Array(await psd.file.arrayBuffer()));
   }
-  if(formats.includes('clip'))write('out.bin',new Uint8Array(await buildClipPayload(svg,render).arrayBuffer()));
+  if(formats.includes('clip'))write('out.bin',new Uint8Array(await buildClipPayload(svg,render,base).arrayBuffer()));
 }

@@ -1,57 +1,68 @@
-# CLIP Drop v1.0.0 ｜ 統合した漫画から吹き出しと台詞を分離
+# CLIP Drop v1.0.0 ｜ Separate speech balloons and text from flattened manga / 統合した漫画から吹き出しと台詞を分離
 
-**絵と台詞が一枚になった原稿でも、吹き出しを動かし、文字を打ち直せます。** Windows用の正式版です。コマ枠が入ったPNGやスキャン画像も、元の制作データや台本なしで扱えます。白地の吹き出しが主な対象です。変換の前にOpenAIへの接続が必要です。
+**Move balloons and edit dialogue on a flattened page.** The Windows release accepts scans and PNGs with panel borders. You do not need the original project or script. It works best with white balloons. Connect to OpenAI before converting. / **絵と台詞が一枚になった原稿でも、吹き出しを動かし、文字を打ち直せます。** Windows用の正式版です。コマ枠が入ったPNGやスキャン画像も、元の制作データや台本なしで扱えます。白地の吹き出しが主な対象です。変換の前にOpenAIへの接続が必要です。
 
-Drop flattened manga pages to separate speech balloons, lettering and art. Choose TIFF, SVG, PSD and CLIP independently. Connect OpenAI before converting. Existing .clip conversion still writes SVG, PSD and PNG on this computer after that connection. MCP can queue image conversion after you confirm sending in the app.
+Drop flattened manga pages to separate speech balloons, lettering and art. Choose TIFF, SVG, PSD and CLIP independently. Connect OpenAI before converting. Existing .clip conversion still writes SVG, PSD and PNG on this computer after that connection. MCP can queue image conversion after you confirm sending in the app. / 統合した漫画をドロップすると、吹き出し・文字・絵を分離します。TIFF・SVG・PSD・CLIPを個別に選べます。OpenAI接続後も既存の.clipはPC内でSVG・PSD・PNGに変換します。MCPからの画像変換はアプリ内で送信を許可すると始まります。
 
-[**Windows版ZIPをダウンロード**](https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.0/CLIP-Drop-v1.0.0-win-x64.zip) ・ [操作・API導入マニュアル（PDF）](https://furuyan1234.github.io/clip-drop/docs/CLIP-Drop-manual.pdf) ・ [正式版の更新内容](docs/v1.0.0.md)
+[**Download the Windows ZIP / Windows版ZIPをダウンロード**](https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.0/CLIP-Drop-v1.0.0-win-x64.zip) ・ [User and API guide (PDF) / 操作・API導入マニュアル（PDF）](https://furuyan1234.github.io/clip-drop/docs/CLIP-Drop-manual.pdf) ・ [Release notes / 正式版の更新内容](docs/v1.0.0.md)
 
-![同一範囲の比較。左は入力、中央は吹き出しを隠して背景を補完した絵、右はSVGの吹き出しを移動した結果](assets/balloons.png)
+> **Source changes in v1.0.1 / ソース版 v1.0.1 の変更点**
+>
+> The download above is v1.0.0. The features below are in the source tree and require an OpenAI connection. / 上の配布ZIPはv1.0.0です。以下はソース版の機能です。利用にはOpenAIへの接続が必要です。
+>
+> - **Review before sending / 送信前の確認** — Enable “事前診断・吹き出し確認” to check dimensions, estimate image buffer memory and edit detected regions before uploading. After recognition, correct the dialogue and writing direction before export. Edits affect the editable text layer. / 「事前診断・吹き出し確認」をオンにすると、送信前に寸法と画像用メモリの目安を確認し、吹き出し領域を修正できます。読み取り後に台詞や縦書き・横書きを直すと、編集用の文字レイヤーに反映されます。
+> - **Print sizes / 印刷サイズ** — Layered image exports support up to 40 million pixels. With CLIP selected, each side must also fit within 8,192 px. An A4 page at 600 dpi (4,961 × 7,016 px) fits at full size. / レイヤー付きの画像出力は4,000万画素まで、CLIPを含む場合は長辺8,192pxまでです。A4・600dpi（4,961 × 7,016px）なら原寸を保てます。
+> - **Check the result / 仕上がりの確認** — Choose “差分を見る” to compare the saved result with its reference. Red marks lost ink, blue marks added ink and yellow marks other color differences. Ink IoU is available when a reference exists. / 「差分を見る」で保存結果を比較できます。消えた黒線は赤、増えた黒線は青、その他の色差は黄色です。比較元がある場合に黒画素の一致度（IoU）を計測します。
+> - **Incomplete strokes / 一部の線が読めない場合** — For existing .clip files, CLIP Drop keeps supported strokes and uses layer pixels or the saved full-size composite to estimate missing artwork where possible. Check the report for approximations and missing data. / 既存の.clipでは、読めた線を残し、欠けた部分を保存済みのレイヤー画像や原寸の合成画像から可能な範囲で推定して補います。近似やデータ不足は変換レポートで確認してください。
 
-[![YouTubeで使い方を見る。統合した漫画から吹き出しを分離し、ペン線をベクターにする（4分35秒）](assets/youtube.png)](https://youtu.be/eiG-JdE_9UU)
+![The same crop before separation, after background repair and after moving a balloon in the SVG / 同一範囲の比較。左は入力、中央は吹き出しを隠して背景を補完した絵、右はSVGの吹き出しを移動した結果](assets/balloons.png)
 
-[1分44秒からベクター変換の仕組みを見る](https://youtu.be/eiG-JdE_9UU?t=104) ・ [2分59秒から髪の線を一本だけ動かす](https://youtu.be/eiG-JdE_9UU?t=179)
+[![Watch the 4:35 guide to separating balloons and turning ink into vectors on YouTube / YouTubeで使い方を見る。統合した漫画から吹き出しを分離し、ペン線をベクターにする（4分35秒）](assets/youtube.png)](https://youtu.be/eiG-JdE_9UU)
+
+[How vector conversion works at 1:44 / 1分44秒からベクター変換の仕組みを見る](https://youtu.be/eiG-JdE_9UU?t=104) ・ [Move one hair stroke at 2:59 / 2分59秒から髪の線を一本だけ動かす](https://youtu.be/eiG-JdE_9UU?t=179)
 
 <p>
-  <a href="https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.0/CLIP-Drop-v1.0.0-win-x64.zip"><img src="assets/buttons/download-stable.svg" alt="Windows版 ZIP（v1.0.0）" width="260"></a>
-  <a href="https://furuyan1234.github.io/clip-drop/docs/CLIP-Drop-manual.pdf"><img src="assets/buttons/get-manual-pdf.png" alt="操作とAPI導入マニュアル（PDF）" width="260"></a>
-  <a href="https://note.com/happy_duck780/n/n8a38199a75db"><img src="assets/buttons/read-note.png" alt="noteで紹介記事を読む" width="260"></a>
+  <a href="https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.0/CLIP-Drop-v1.0.0-win-x64.zip"><img src="assets/buttons/download-stable.svg" alt="Windows ZIP (v1.0.0) / Windows版 ZIP（v1.0.0）" width="260"></a>
+  <a href="https://furuyan1234.github.io/clip-drop/docs/CLIP-Drop-manual.pdf"><img src="assets/buttons/get-manual-pdf.png" alt="User and API guide (PDF) / 操作とAPI導入マニュアル（PDF）" width="260"></a>
+  <a href="https://note.com/happy_duck780/n/n8a38199a75db"><img src="assets/buttons/read-note.png" alt="Read the introduction on note / noteで紹介記事を読む" width="260"></a>
 </p>
 
-### どの形式を選ぶ？
+[Download Windows ZIP / Windows版ZIP](https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.0/CLIP-Drop-v1.0.0-win-x64.zip) · [Open the PDF guide / PDFマニュアル](https://furuyan1234.github.io/clip-drop/docs/CLIP-Drop-manual.pdf) · [Read the introduction on note / noteで紹介記事を読む](https://note.com/happy_duck780/n/n8a38199a75db)
 
-|目的|チェックする形式|編集するとき|
+### Which format should I choose? / どの形式を選ぶ？
+
+| Goal / 目的 | Format / チェックする形式 | How to edit / 編集するとき |
 |---|---|---|
-|Photoshopで台詞を直す|PSD|フキダシのグループを開き「印刷字形」を隠し「編集用台詞（文字）」を表示。文字ツールで修正します。|
-|クリスタで仕上げる|CLIP|同じ番号の形と台詞を選択して移動。元の字形と編集用文字を切り替えます。形は画像層、元の字形と絵のペン線はベクター層です。|
-|吹き出しを移動、線を調整|SVG|フキダシごとのグループと文字、輪郭・ペン線のパス、原寸の絵を保持。最初は画像と印刷字形を表示します。|
-|入力画像の控えを残す|TIFF|向きを補正した原寸の統合画像です。TIFFだけを選んだときは原稿を送信しません。接続は必要です。|
+| Edit dialogue in Photoshop / Photoshopで台詞を直す | PSD | Open the balloon group, hide the printed glyphs, show the editable dialogue layer and use the Type tool. / フキダシのグループを開き「印刷字形」を隠し「編集用台詞（文字）」を表示。文字ツールで修正します。 |
+| Finish in Clip Studio Paint / クリスタで仕上げる | CLIP | Move the shape and dialogue with the same number together. Switch between original glyphs and editable text. Shapes are raster layers. Glyphs and pen strokes use vector layers. / 同じ番号の形と台詞を選択して移動。元の字形と編集用文字を切り替えます。形は画像層、元の字形と絵のペン線はベクター層です。 |
+| Move balloons or adjust strokes / 吹き出しを移動、線を調整 | SVG | Each balloon has its own group and text. The file includes outline paths, pen paths and the full-size artwork. The image and printed glyphs are visible initially. / フキダシごとのグループと文字、輪郭・ペン線のパス、原寸の絵を保持。最初は画像と印刷字形を表示します。 |
+| Keep a flat copy / 入力画像の控えを残す | TIFF | Save the full-size page with its orientation corrected. TIFF-only export requires a connection but does not upload the page. / 向きを補正した原寸の統合画像です。TIFFだけを選んだときは原稿を送信しません。接続は必要です。 |
 
-### 最初の１ページ
+### Convert your first page / 最初の１ページ
 
-1. Windows版ZIPを別フォルダーへすべて展開し、**一番上の CLIP Drop.exe** を起動します。バッチやPythonの準備はいりません。
-2. 起動時にAPIキーの窓が開きます。キーはファイルに保存されないため、起動ごとに接続します。OpenAIのキーを貼り、必要なモデルが一覧で確認できると窓だけが閉じます。接続するまで変換・手動更新・MCPの操作は使えません。「APIキー設定…」から開き直し、キーを入れ直せます。
-3. 保存形式を１つ以上選び、原稿を枠にドロップします。複数枚でも順に変換します。
-4. 「結果フォルダーを開く」を押します。原稿の隣に「原稿名 - CLIP Drop」ができ、同名なら連番になります。SVG・PSD・CLIPのいずれかを選ぶと、report.json で寸法と吹き出し数を確認できます。TIFFだけを選んだときは、概要のみを記録します。
+1. Extract the entire Windows ZIP into a separate folder. Open the **top-level CLIP Drop.exe**. No batch file or Python setup is required. / Windows版ZIPを別フォルダーへすべて展開し、**一番上の CLIP Drop.exe** を起動します。バッチやPythonの準備はいりません。
+2. Paste your OpenAI key into the startup dialog. It closes when the required models appear in the list. Until then, conversion, manual updates and MCP controls are locked. The key stays in memory for this session. Use the API key settings to enter it again. / 起動時にAPIキーの窓が開きます。キーはファイルに保存されないため、起動ごとに接続します。OpenAIのキーを貼り、必要なモデルが一覧で確認できると窓だけが閉じます。接続するまで変換・手動更新・MCPの操作は使えません。「APIキー設定…」から開き直し、キーを入れ直せます。
+3. Choose one or more formats and drop pages onto the window. Multiple pages run in order. / 保存形式を１つ以上選び、原稿を枠にドロップします。複数枚でも順に変換します。
+4. Open the results folder next to your original. Its name ends in “- CLIP Drop” with a number added if necessary. For SVG, PSD or CLIP, `report.json` lists dimensions and balloon counts. TIFF alone records a summary. / 「結果フォルダーを開く」を押します。原稿の隣に「原稿名 - CLIP Drop」ができ、同名なら連番になります。SVG・PSD・CLIPのいずれかを選ぶと、report.json で寸法と吹き出し数を確認できます。TIFFだけを選んだときは、概要のみを記録します。
 
-![正式版のWindows画面と保存形式のチェック欄](assets/app-screen.png)
+![The Windows release with output format checkboxes / 正式版のWindows画面と保存形式のチェック欄](assets/app-screen.png)
 
-**入力**　PNG、JPEG／JFIF、TIFF、GIF、WebP、BMP、AVIF、HEIC／HEIF、PSDの合成画像。アニメは先頭のみ、複数ページTIFFは100ページまで。512MiB、長辺16,384px、1億500万画素が上限。レイヤー形式は3,200万画素、CLIPを含むときは長辺8,192px・1,600万画素以内に縮小します。CLIPの吹き出しは32個までです。TIFFは８ビット出力です。12ビット、白黒反転16ビット、32ビット整数・浮動小数点などの特殊なTIFFは８ビットへ変換してから投入してください。元ファイルは保管してください。
+**Release inputs** include PNG, JPEG/JFIF, TIFF, GIF, WebP, BMP, AVIF, HEIC/HEIF and flattened PSD previews. Animations use the first frame and TIFF supports up to 100 pages. Limits are 512 MiB, 16,384 px on the longest side and 105 MP. In v1.0.0, layered exports are scaled to 32 MP, or 16 MP and 8,192 px per side with CLIP selected. CLIP allows 32 balloons. TIFF output is 8-bit. Convert 12-bit, inverted 16-bit and 32-bit integer or floating-point TIFFs to 8-bit first. Keep your originals. / **v1.0.0の入力**　PNG、JPEG／JFIF、TIFF、GIF、WebP、BMP、AVIF、HEIC／HEIF、PSDの合成画像。アニメは先頭のみ、複数ページTIFFは100ページまで。512MiB、長辺16,384px、1億500万画素が上限。レイヤー形式は3,200万画素、CLIPを含むときは長辺8,192px・1,600万画素以内に縮小します。CLIPの吹き出しは32個までです。TIFFは８ビット出力です。12ビット、白黒反転16ビット、32ビット整数・浮動小数点などの特殊なTIFFは８ビットへ変換してから投入してください。元ファイルは保管してください。
 
-### OpenAIへの接続
+### Connect to OpenAI / OpenAIへの接続
 
-画像から吹き出しを分ける変換は、OpenAI接続のあとだけ使えます。台詞の読み取りと、隠れた背景の描き足しに使います。キー入力窓は必要なモデルを一覧で確認すると自動で閉じます。キーを入れ直すときは「APIキー再設定…」を押します。
+Connect before separating balloons. OpenAI reads dialogue and fills the hidden background. The dialog closes once it finds the required models. Use the API key reset button to enter another key. / 画像から吹き出しを分ける変換は、OpenAI接続のあとだけ使えます。台詞の読み取りと、隠れた背景の描き足しに使います。キー入力窓は必要なモデルを一覧で確認すると自動で閉じます。キーを入れ直すときは「APIキー再設定…」を押します。
 
-SVG・PSD・CLIPを含む変換では、候補画像と背景補完用の縮小ページ・マスクをOpenAIへ送り、料金が発生します。権利と外部送信の可否を確認してください。TIFFだけの保存と既存.clipの変換では原稿を送りませんが、接続は必要です。[日本語の導入・料金ガイド](docs/api-setup-ja.md) ・ [English setup and privacy](docs/api-setup-en.md)
+For SVG, PSD or CLIP, candidate crops, a reduced page and a mask may be sent to OpenAI for paid processing. Check permission to upload the work first. TIFF-only saves and existing .clip conversions require a connection but keep the manuscript local. / SVG・PSD・CLIPを含む変換では、候補画像と背景補完用の縮小ページ・マスクをOpenAIへ送り、料金が発生します。権利と外部送信の可否を確認してください。TIFFだけの保存と既存.clipの変換では原稿を送りませんが、接続は必要です。[Setup and fees in Japanese / 日本語の導入・料金ガイド](docs/api-setup-ja.md) ・ [English setup and privacy / 英語の導入・プライバシーガイド](docs/api-setup-en.md)
 
-![吹き出しの検出、OpenAIでの台詞判定と背景補完、保存までの流れ](assets/steps.png)
+![Detection, OpenAI dialogue recognition, background repair and export / 吹き出しの検出、OpenAIでの台詞判定と背景補完、保存までの流れ](assets/steps.png)
 
-### MCPで画像を変換する
+### Convert images with MCP / MCPで画像を変換する
 
-通常起動の画面と、stdioのMCPを併用します。MCPで扱えるのは、画像入力のOpenAI分離だけです。既存の.clip変換とTIFFだけの保存は対象外です。APIキーはMCPに渡しません。
+Keep the desktop app open alongside the stdio MCP server. MCP supports OpenAI separation of image inputs only. It does not receive the API key or support existing .clip input or TIFF-only export. / 通常起動の画面と、stdioのMCPを併用します。MCPで扱えるのは、画像入力のOpenAI分離だけです。既存の.clip変換とTIFFだけの保存は対象外です。APIキーはMCPに渡しません。
 
-1. 一番上の CLIP Drop.exe を起動し、OpenAIに接続します。
-2. 利用するAIのMCP設定に、次のstdioサーバーを登録します。パスは展開先に合わせて置き換えます。`C:/Manga` は、あらかじめ作った専用フォルダーの絶対パスです。
+1. Launch the top-level CLIP Drop.exe and connect to OpenAI. / 一番上の CLIP Drop.exe を起動し、OpenAIに接続します。
+2. Add this stdio server to your AI client. Adjust paths to your installation. Replace `C:/Manga` with the absolute path of an existing dedicated folder. / 利用するAIのMCP設定に、次のstdioサーバーを登録します。パスは展開先に合わせて置き換えます。`C:/Manga` は、あらかじめ作った専用フォルダーの絶対パスです。
 
 ```json
 {
@@ -60,86 +71,82 @@ SVG・PSD・CLIPを含む変換では、候補画像と背景補完用の縮小�
 }
 ```
 
-`command` は Node.js 22以降の `node`、または同梱の `C:/Tools/CLIP Drop/app-1.0.0/_internal/node.exe` です。`--folder` には、変換する画像を置く既存フォルダーを指定します。
+Set `command` to Node.js 22 or later, or use the bundled `C:/Tools/CLIP Drop/app-1.0.0/_internal/node.exe`. Set `--folder` to the existing folder containing your images. / `command` は Node.js 22以降の `node`、または同梱の `C:/Tools/CLIP Drop/app-1.0.0/_internal/node.exe` です。`--folder` には、変換する画像を置く既存フォルダーを指定します。
 
-3. CLIP Dropの画面で「MCP接続」を押します。
-4. ５分以内に、同じAIから引数なしで `clip_drop_status` を呼び、接続済みであることを確認します。
-5. `clip_drop_convert` に、フォルダー直下の画像ファイル名だけ（例 `page.png`）と、`formats` を渡します。`formats` は小文字の `tiff` / `svg` / `psd` / `clip` を１個以上含む配列です。TIFF単独は指定できません。
-6. アプリ画面で送信を許可するとキューに入ります。完了後、`clip_drop_status` で直近の結果を確認します。
-7. 使い終わったら「MCP切断」で解除します。
+3. Choose Connect MCP in the CLIP Drop window. / CLIP Dropの画面で「MCP接続」を押します。
+4. Within five minutes, call `clip_drop_status` without arguments from the same AI client and confirm the connection. / ５分以内に、同じAIから引数なしで `clip_drop_status` を呼び、接続済みであることを確認します。
+5. Pass only a direct child filename such as `page.png` and a `formats` array to `clip_drop_convert`. Include one or more lowercase values from `tiff`, `svg`, `psd` and `clip`. TIFF alone is unavailable. / `clip_drop_convert` に、フォルダー直下の画像ファイル名だけ（例 `page.png`）と、`formats` を渡します。`formats` は小文字の `tiff` / `svg` / `psd` / `clip` を１個以上含む配列です。TIFF単独は指定できません。
+6. Approve the upload in the app to queue the job. Check the latest result with `clip_drop_status` after it finishes. / アプリ画面で送信を許可するとキューに入ります。完了後、`clip_drop_status` で直近の結果を確認します。
+7. Choose Disconnect MCP when finished. / 使い終わったら「MCP切断」で解除します。
 
-`clip_drop_status` は接続状態、変換状態、直近の結果を返します。フォルダー外のパスや、ファイル名以外の指定は受け付けません。
+The status tool returns the connection state, conversion state and latest result. The converter accepts filenames only, within the configured folder. / `clip_drop_status` は接続状態、変換状態、直近の結果を返します。フォルダー外のパスや、ファイル名以外の指定は受け付けません。
 
-登録したサーバーは起動時に有効な版を読みます。更新後はAI側でMCPを再起動してください。登録済みのフォルダーを削除する場合は、先に設定の app-1.0.0 を新しいフォルダー名に変えます。
+The server selects the active version at startup. Restart MCP in the client after updating. Before removing an old installation folder, replace `app-1.0.0` in your configuration with the new directory name. / 登録したサーバーは起動時に有効な版を読みます。更新後はAI側でMCPを再起動してください。登録済みのフォルダーを削除する場合は、先に設定の app-1.0.0 を新しいフォルダー名に変えます。
 
-### 変換精度をどこまで確認したか
+### What we tested / 変換精度をどこまで確認したか
 
-[Super FURU AI 4-koma SystemのSTEP4](https://github.com/FURUYAN1234/nano-banana-pro/tree/eb5c26fe)から、領域検出、ベクター化、PSD・CLIP出力を移植しました。明るさを変えて白い領域を探し、細くつながった吹き出しは内部に二つの起点があれば分割します。OpenAIの背景編集は選択領域の内側だけに合成し、外の画素を照合します。
+Region detection, vectorization and PSD/CLIP export come from STEP4 in Super FURU AI 4-koma System. Multiple brightness thresholds locate white interiors. Two distinct cores can separate balloons joined by a narrow bridge. Background edits are applied only inside selected masks. Pixels outside are checked against the input. / [STEP4 in Super FURU AI 4-koma System / Super FURU AI 4-koma SystemのSTEP4](https://github.com/FURUYAN1234/nano-banana-pro/tree/eb5c26fe)から、領域検出、ベクター化、PSD・CLIP出力を移植しました。明るさを変えて白い領域を探し、細くつながった吹き出しは内部に二つの起点があれば分割します。OpenAIの背景編集は選択領域の内側だけに合成し、外の画素を照合します。
 
-[検証用の一枚絵](https://github.com/FURUYAN1234/nano-banana-pro/blob/eb5c26fe/docs/assets/furu-manga-production/page-1.png)は2240×3168pxです。右下のつながった２個を含む14個を分離しました。Photoshop 2026で文字14件を認識し、１件をテスト用の文字へ書き換えました。CLIP STUDIO PAINT EX 4.1.4でも原稿を開きました。これは１ページの実例です。
+On the linked 2,240 × 3,168 test page we separated 14 balloons, including a connected pair at lower right. Photoshop 2026 recognized 14 text layers and we edited one. We also opened the page in Clip Studio Paint EX 4.1.4. This is a single example. / [Test page / 検証用の一枚絵](https://github.com/FURUYAN1234/nano-banana-pro/blob/eb5c26fe/docs/assets/furu-manga-production/page-1.png)は2240×3168pxです。右下のつながった２個を含む14個を分離しました。Photoshop 2026で文字14件を認識し、１件をテスト用の文字へ書き換えました。CLIP STUDIO PAINT EX 4.1.4でも原稿を開きました。これは１ページの実例です。
 
-![CLIP STUDIO PAINT EXで開いた検証原稿。右は台詞と字形を分けたレイヤー欄](assets/clip-studio.png)
+![The test page in Clip Studio Paint EX with separate dialogue and glyph layers on the right / CLIP STUDIO PAINT EXで開いた検証原稿。右は台詞と字形を分けたレイヤー欄](assets/clip-studio.png)
 
-## 一枚の漫画から、髪の線を一本だけ動かす
+## Move a single hair stroke on a flattened page / 一枚の漫画から、髪の線を一本だけ動かす
 
-手と髪のすき間を少し詰めたい。統合した画像のままでは、髪を囲んだときに隣の線まで拾ってしまいます。CLIP Dropは、吹き出しを分離したあとの絵から、**一本ずつ選べるペン線**と、**黒い面の形を保つ輪郭**を別々に作ります。
+To close a gap between a hand and a strand of hair, you need to select the strand without picking up nearby lines. After separating balloons, CLIP Drop creates **individually selectable pen strokes** and **outlines for solid black shapes**. / 手と髪のすき間を少し詰めたい。統合した画像のままでは、髪を囲んだときに隣の線まで拾ってしまいます。CLIP Dropは、吹き出しを分離したあとの絵から、**一本ずつ選べるペン線**と、**黒い面の形を保つ輪郭**を別々に作ります。
 
-![実際のSVGで選択した髪の線、中心と幅の拡大、左へ15px動かした結果](assets/pen-edit.png)
+![Selected SVG hair stroke, enlarged centerline and widths, and the result after shifting it 15 px left / 実際のSVGで選択した髪の線、中心と幅の拡大、左へ15px動かした結果](assets/pen-edit.png)
 
-左の赤い線が、書き出したSVGから選んだ一本です。SVGに記録した描画用の幅は **148点** で **2.26～5.88 px** でした。原稿から推定した幅に、線の細さや濃さに応じた補正を加えた値です。右の図ではこのパスだけを左へ15 px動かしました。赤は位置を示すための色です。
+The red highlight identifies one exported path. Its corrected drawing width varies from **2.26 to 5.88 px at 148 points**, accounting for thinness and ink density. Only that path moved 15 px to the left in the right-hand image. / 左の赤い線が、書き出したSVGから選んだ一本です。SVGに記録した描画用の幅は **148点** で **2.26～5.88 px** でした。原稿から推定した幅に、線の細さや濃さに応じた補正を加えた値です。右の図ではこのパスだけを左へ15 px動かしました。赤は位置を示すための色です。
 
-### 太い線と細い線をどう描き分けるか
+### How variable-width strokes work / 太い線と細い線をどう描き分けるか
 
-1. **線の通り道を探す。** 明るさと透明度からインクの濃さを見積もり、黒い帯を細くして芯を取り出します。上図中央の緑がその芯です。
-2. **交差した線をたどる。** 枝分かれでは、入ってきた線と出ていく線の向きや太さを比べます。自然に続く組み合わせを優先し、判断が難しい枝は分けて残します。
-3. **芯に沿って幅を測る。** 芯から縁までの距離を使って、その場所の線幅を見積もります。橙の短い横線が幅の例です。SVGでは補正後の太さに合わせて縁を作り、内側を塗ります。不透明度は線の各部分が占める面積に応じて平均し、一本に一つの値を使います。極端に細い毛先は原稿より太くなることがあります。中心の座標と幅も `data-center` と `data-widths` に残します。
-4. **広い黒ベタは面で持つ。** 細い線を動かせても、髪や制服のベタに白いすき間ができては困ります。黒い面の境界も別にたどり、輪郭で塗りつぶせるようにします。
+1. **Locate the centerline.** Brightness and opacity estimate ink density. Thinning the ink reveals the centerline marked in green above. / **線の通り道を探す。** 明るさと透明度からインクの濃さを見積もり、黒い帯を細くして芯を取り出します。上図中央の緑がその芯です。
+2. **Follow intersections.** At a branch, compare incoming and outgoing directions and widths. Prefer smooth continuations and keep uncertain branches separate. / **交差した線をたどる。** 枝分かれでは、入ってきた線と出ていく線の向きや太さを比べます。自然に続く組み合わせを優先し、判断が難しい枝は分けて残します。
+3. **Measure width along the line.** The distance to each edge gives the local width, shown in orange. SVG fills the corrected outline. Each path uses one area-weighted opacity. Fine tips can become thicker. The center and widths are stored in `data-center` and `data-widths`. / **芯に沿って幅を測る。** 芯から縁までの距離を使って、その場所の線幅を見積もります。橙の短い横線が幅の例です。SVGでは補正後の太さに合わせて縁を作り、内側を塗ります。不透明度は線の各部分が占める面積に応じて平均し、一本に一つの値を使います。極端に細い毛先は原稿より太くなることがあります。中心の座標と幅も `data-center` と `data-widths` に残します。
+4. **Keep fills separate.** Trace the boundary of solid areas such as hair or uniforms so moving one line need not leave a white gap. / **広い黒ベタは面で持つ。** 細い線を動かせても、髪や制服のベタに白いすき間ができては困ります。黒い面の境界も別にたどり、輪郭で塗りつぶせるようにします。
 
-画像から推定できるのは紙面に残った形です。元の筆圧や描き順は分かりません。交差部分やかすれが別の線につながっていないか、拡大して確認してください。
+Only the visible shape survives in the image. Pen pressure and drawing order cannot be recovered. Zoom in to check intersections and broken lines for unwanted joins. / 画像から推定できるのは紙面に残った形です。元の筆圧や描き順は分かりません。交差部分やかすれが別の線につながっていないか、拡大して確認してください。
 
-|やりたいこと|表示するレイヤーと操作|
+| Goal / やりたいこと | Layers and controls / 表示するレイヤーと操作 |
 |---|---|
-|SVGで髪の線を動かす|Inkscapeで「絵（原寸）」を隠し「絵（ベクター）」を表示。その中の「輪郭・黒ベタ」を隠して「ペン線」を表示し、パスを一つ選んで移動します。太さを変えるときは塗りの輪郭を編集します。|
-|SVGでベタの形を保つ|「絵（ベクター）」の中で「ペン線」を隠し「輪郭・黒ベタ」を表示します。|
-|クリスタで線を調整する|原寸の絵を隠し、「編集用の下絵（抽出した線を除去）」と「編集用のペン線（ベクター）」を表示。オブジェクトツールで線を選びます。|
+| Move a hair stroke in SVG / SVGで髪の線を動かす | In Inkscape, hide the full-size image and show the vector artwork. Hide outlines and fills, show pen strokes, then select and move a path. Edit its filled outline to change its width. / Inkscapeで「絵（原寸）」を隠し「絵（ベクター）」を表示。その中の「輪郭・黒ベタ」を隠して「ペン線」を表示し、パスを一つ選んで移動します。太さを変えるときは塗りの輪郭を編集します。 |
+| Preserve solid fills in SVG / SVGでベタの形を保つ | In the vector artwork group, hide pen strokes and show outlines and fills. / 「絵（ベクター）」の中で「ペン線」を隠し「輪郭・黒ベタ」を表示します。 |
+| Adjust lines in Clip Studio Paint / クリスタで線を調整する | Hide the full-size artwork. Show the editing underlay and vector pen layers, then select a stroke with the Object tool. / 原寸の絵を隠し、「編集用の下絵（抽出した線を除去）」と「編集用のペン線（ベクター）」を表示。オブジェクトツールで線を選びます。 |
 
-### 同じ線を一定の幅で描くと、どこが変わるか
+### How does a fixed width change the same stroke? / 同じ線を一定の幅で描くと、どこが変わるか
 
-下の比較では、同じ中心線と濃さを使いました。固定幅はその領域に書き出した補正後の線幅の中央値で線を引き、可変幅は場所ごとの補正後の太さに合わせて輪郭を作り、内側を塗っています。数値は描画方法を含む２通りの結果です。
+Both renderings use the same centerlines and opacity. The fixed-width version uses the median corrected width for each region. The variable-width version fills a contour built from local corrected widths. The scores reflect both the widths and the rendering methods. / 下の比較では、同じ中心線と濃さを使いました。固定幅はその領域に書き出した補正後の線幅の中央値で線を引き、可変幅は場所ごとの補正後の太さに合わせて輪郭を作り、内側を塗っています。数値は描画方法を含む２通りの結果です。
 
-![同じ場所を原稿・固定幅・可変幅・輪郭の順に比較](assets/strokes.png)
+![The same area in the original, fixed-width, variable-width and outline renderings / 同じ場所を原稿・固定幅・可変幅・輪郭の順に比較](assets/strokes.png)
 
-|同じ原稿の３領域|固定幅の黒画素IoU|可変幅の黒画素IoU|変化|
+| Three regions on one page / 同じ原稿の３領域 | Fixed-width ink IoU / 固定幅の黒画素IoU | Variable-width ink IoU / 可変幅の黒画素IoU | Change / 変化 |
 |---|---:|---:|---:|
-|A|46.495%|55.355%|+8.859ポイント|
-|B|37.385%|44.749%|+7.363ポイント|
-|C|44.815%|53.406%|+8.592ポイント|
+|A|46.495%|55.355%|+8.859 pp / +8.859ポイント|
+|B|37.385%|44.749%|+7.363 pp / +7.363ポイント|
+|C|44.815%|53.406%|+8.592 pp / +8.592ポイント|
 
-変化は画素数から直接計算し、最後に小数第３位まで丸めました。表の表示値を引いた結果とは最大0.001ポイント異なります。
+We calculated changes from pixel counts before rounding to three decimal places. Subtracting the displayed values can give a difference of 0.001 percentage points. / 変化は画素数から直接計算し、最後に小数第３位まで丸めました。表の表示値を引いた結果とは最大0.001ポイント異なります。
 
-たとえばＡでは、原稿で黒いのに出力で白くなった画素が13,732から9,159へ、**4,573画素減りました**。逆に白い所へ黒がはみ出した画素も15,481から15,004に減りました。Ｂでは黒の重なりが増えた一方、原稿の黒から出力の線までの距離の95パーセンタイルは18.028 pxから18.111 pxへわずかに悪化しました。Ｃでは、白い所にはみ出した黒も6,918から7,050画素へ増えています。
+In A, missed ink fell from 13,732 to 9,159 pixels, **4,573 fewer**. Extra ink fell from 15,481 to 15,004 pixels. In B, overlap improved, but the 95th percentile distance from original ink to output strokes rose slightly from 18.028 to 18.111 px. In C, extra ink increased from 6,918 to 7,050 pixels. / たとえばＡでは、原稿で黒いのに出力で白くなった画素が13,732から9,159へ、**4,573画素減りました**。逆に白い所へ黒がはみ出した画素も15,481から15,004に減りました。Ｂでは黒の重なりが増えた一方、原稿の黒から出力の線までの距離の95パーセンタイルは18.028 pxから18.111 pxへわずかに悪化しました。Ｃでは、白い所にはみ出した黒も6,918から7,050画素へ増えています。
 
-IoUは、両方が黒の画素数を、どちらかが黒の画素数で割った値です。輪郭専用パスは３領域で原寸・輝度128未満の二値マスクと一致しました。階調や編集のしやすさ、他製品との順位を示す値ではありません。[検証方法](docs/technical-paper-ja.md) ・ [English paper](docs/technical-paper-en.md) ・ [実測データ](docs/vector-evidence.json) ・ [測定コード](scripts/measure_ink.py)
+Ink IoU divides the number of pixels black in both images by the number black in either. In all three regions the outline-only paths matched the original-size binary mask at luminance below 128. This metric does not measure tonal fidelity or ease of editing, or rank other products. / IoUは、両方が黒の画素数を、どちらかが黒の画素数で割った値です。輪郭専用パスは３領域で原寸・輝度128未満の二値マスクと一致しました。階調や編集のしやすさ、他製品との順位を示す値ではありません。[Methods in Japanese / 検証方法](docs/technical-paper-ja.md) ・ [English paper / 英語版論文](docs/technical-paper-en.md) ・ [Measurements / 実測データ](docs/vector-evidence.json) ・ [Measurement code / 測定コード](scripts/measure_ink.py)
 
-**苦手な原稿**　小さい文字、白抜き、開いた輪郭、看板、密な網点や絵に重なる枠では未検出や誤検出、輪郭への線の巻き込みがあります。コマ枠は絵に残ります。背景は推定で、原画の復元は保証できません。読み取った台詞は必ず校正してください。
+**Difficult pages.** Small or reversed lettering, open contours, signs, dense screentones and borders crossing artwork may cause missed or false detections or pull nearby strokes into outlines. Panel borders remain in the artwork. Reconstructed backgrounds are estimates. Always proofread the dialogue. / **苦手な原稿**　小さい文字、白抜き、開いた輪郭、看板、密な網点や絵に重なる枠では未検出や誤検出、輪郭への線の巻き込みがあります。コマ枠は絵に残ります。背景は推定で、原画の復元は保証できません。読み取った台詞は必ず校正してください。
 
-## 自動更新と手動更新 ／ Updates
+## Updates / 自動更新と手動更新
 
-一番上の **CLIP Drop.exe** から起動すると、GitHubで新しい正式版を確認します。手動で確認するには、OpenAIに接続してから「更新を確認」を押します。配布ZIPと展開したファイルの SHA-256 を照合し、次回の起動時に切り替えます。更新確認で原稿を送ることはありません。
+The top-level **CLIP Drop.exe** checks GitHub for stable releases at startup. To check manually, connect to OpenAI and choose **更新を確認**. The updater verifies SHA-256 hashes for the ZIP and extracted files. Updates take effect on the next launch. Update checks never send your pages. / 一番上の **CLIP Drop.exe** から起動すると、GitHubで新しい正式版を確認します。手動で確認するには、OpenAIに接続してから「更新を確認」を押します。配布ZIPと展開したファイルの SHA-256 を照合し、次回の起動時に切り替えます。更新確認で原稿を送ることはありません。
 
-自動更新を止めるには、起動用のEXEの隣に空の `disable-auto-update.txt` を作ります。再開するときは、このファイルを取り除いてください。
+To pause automatic checks, create an empty file named `disable-auto-update.txt` next to the launcher. Remove it to resume. / 自動更新を止めるには、起動用のEXEの隣に空の `disable-auto-update.txt` を作ります。再開するときは、このファイルを取り除いてください。
 
-The top-level launcher checks for stable releases at startup. To check manually, connect to OpenAI and choose **更新を確認**. Verified updates take effect on the next launch. To pause automatic checks, create an empty `disable-auto-update.txt` next to the launcher. Remove it to resume.
+## Opening a .clip file / クリスタの .clip を受け取ったら
 
-## クリスタの .clip を受け取ったら ／ Opening a .clip file
+After connecting to OpenAI, drop a .clip file for local conversion. The project stays on your computer. All four files below are written to a new folder next to the original regardless of the image checkboxes. Clip Studio Paint is optional. / OpenAIに接続してから .clip をドロップすると、このPCで変換します。原稿を外部に送信することはありません。画像入力のチェック欄にかかわらず、SVG・PSD・PNGと変換レポートを原稿の隣の新しいフォルダーに保存します。クリスタが入っていないWindows PCでも使えます。
 
-OpenAIに接続してから .clip をドロップすると、このPCで変換します。原稿を外部に送信することはありません。画像入力のチェック欄にかかわらず、SVG・PSD・PNGと変換レポートを原稿の隣の新しいフォルダーに保存します。クリスタが入っていないWindows PCでも使えます。
+The Windows ZIP includes three test projects in `app-1.0.0/samples`. Drop **mixed.clip** to compare vector and raster lines in one drawing. Choose **マニュアル取得** to open the bundled PDF. / Windows版ZIPの `app-1.0.0/samples` に検証原稿が３点あります。**mixed.clip** をドロップすると、同じ絵の中でベクターとラスターの違いを確かめられます。「マニュアル取得」で同梱PDFを開けます。
 
-Windows版ZIPの `app-1.0.0/samples` に検証原稿が３点あります。**mixed.clip** をドロップすると、同じ絵の中でベクターとラスターの違いを確かめられます。「マニュアル取得」で同梱PDFを開けます。
-
-After connecting to OpenAI, drop a .clip file for local conversion. The project stays on your computer. All four files below are written regardless of the image checkboxes. Try `app-1.0.0/samples/mixed.clip` in the Windows package to compare both kinds of line art.
-
-### .clipからの出力 ／ Output files
+### Output files / .clipからの出力
 
 | File / 形式 | What you get / 内容 |
 | --- | --- |
@@ -148,7 +155,7 @@ After connecting to OpenAI, drop a .clip file for local conversion. The project 
 | PNG | The full-sized composite stored by Clip Studio Paint when available. / クリスタが保存した原寸合成画像があれば、その画素を使用します。 |
 | TXT | Layer processing, fallbacks and approximation warnings. / 層ごとの処理と、代替処理・近似の記録。 |
 
-### .clipの線をどう変換するか ／ Converting strokes and pixels
+### Converting strokes and pixels / .clipの線をどう変換するか
 
 A cubic segment uses start and end positions $P_0,P_1$ and control points $C_0,C_1$. Stored cubic controls are used when available. For Clip Studio spline records the tangents are approximated from neighboring positions. / ３次ベジェ区間は端点 $P_0,P_1$ と制御点 $C_0,C_1$ で表します。３次ベジェレコードにある制御点はその座標を使い、クリスタのスプラインでは前後の点から接線を近似します。
 
@@ -160,11 +167,11 @@ For a stroke with a stored radius $r$ and per-point width factors $w_i$, CLIP Dr
 
 For raster layers whose alpha spans 0–255, tracing uses the binary silhouette $M(x,y)=\mathbf{1}[\alpha(x,y)\ge128]$. VTracer fits closed vector paths to the pixel boundaries and color regions. / 透明度が0〜255のラスター層では $M(x,y)=\mathbf{1}[\alpha(x,y)\ge128]$ の輪郭を使います。VTracerでピクセルの境界と色の領域を閉じたパスに近似します。
 
-### .clip検証原稿３点の結果 ／ Evaluation
+### Results for three .clip samples / .clip検証原稿３点の結果
 
 ![The vector and raster source images, SVG renders, and PSD outputs / ベクター・ラスターそれぞれの元原稿、SVG描画、PSD書き出しの比較](assets/comparison.png)
 
-These are results for three 1,600 × 1,200 CLIP files authored in CLIP STUDIO PAINT EX 4.1.4. The pair has the same artwork. The mixed file adds vector shapes over the raster drawing. / クリスタEX 4.1.4で作った1,600 × 1,200原稿３件の結果です。v1.0.0の変換処理で各原稿を５回ずつ測定し、同じ結果を得ました。ベクター版とラスター版は同じ絵で、混在版にはベクターの図形を追加しました。
+These are results for three 1,600 × 1,200 CLIP files authored in CLIP STUDIO PAINT EX 4.1.4. Each file gave identical results across five runs of v1.0.0. The vector and raster pair has the same artwork. The mixed file adds vector shapes over the raster drawing. / クリスタEX 4.1.4で作った1,600 × 1,200原稿３件の結果です。v1.0.0の変換処理で各原稿を５回ずつ測定し、同じ結果を得ました。ベクター版とラスター版は同じ絵で、混在版にはベクターの図形を追加しました。
 
 We rendered the SVG at the original dimensions. Ink pixels were defined as grayscale values below 128. For input ink set $A$ and output ink set $B$, the overlap is $|A\cap B|/|A\cup B|$. / SVGを原寸に描画し、グレースケール値128未満を線として、入力の領域 $A$ と出力の領域 $B$ の重なり $|A\cap B|/|A\cup B|$ を測りました。
 
@@ -178,9 +185,9 @@ Photoshop 2026 opened the PSD exported from the vector sample with separate pape
 
 In the mixed sample the PSD retained the paper, raster line art and rendered vector art as separate pixel layers. The empty source layer was omitted. / 混在原稿では元の用紙、ラスター線画、ベクター線画がPSDの別画像レイヤーとして残り、空レイヤー１枚は省かれました。
 
-### .clip入力の制約 ／ Limits on .clip input
+### Limits on .clip input / .clip入力の制約
 
-CLIP Drop accepts still .clip files within 24 million pixels and 250 layers. CLIP-specific brush texture, live effects, masks, text, frame borders, and animation have limited interchange. / .clip入力は2,400万画素・250レイヤー以内の静止画が対象です。クリスタ固有のブラシ、効果、マスク、テキスト、コマ枠、アニメーションの編集互換には制限があります。
+CLIP Drop v1.0.0 accepts still .clip files within 24 million pixels and 250 layers. CLIP-specific brush texture, live effects, masks, text, frame borders, and animation have limited interchange. / v1.0.0の.clip入力は2,400万画素・250レイヤー以内の静止画が対象です。クリスタ固有のブラシ、効果、マスク、テキスト、コマ枠、アニメーションの編集互換には制限があります。
 
 Illustrator can open the SVG. You can save as AI in Illustrator after opening the SVG. Converting a .clip creates SVG, PSD and PNG. / SVGをIllustratorで開いたあと、Illustratorから .ai として保存できます。.clip原稿からはSVG・PSD・PNGを書き出します。
 
@@ -202,9 +209,13 @@ The following notes describe reading existing .clip files. Image input also crea
 
 **Removal requests.** If Celsys submits a formal removal request, we will verify its scope and reasons and suspend public access to the affected content. / **削除要請への対応。** セルシスから正式な削除要請を受けた場合は、対象と理由を確認のうえ、該当する内容の公開を停止します。
 
+## License / ライセンス
+
+CLIP Drop’s own code is available under the [MIT License / MITライセンス](LICENSE). Third-party components retain their respective licenses. / CLIP Drop本体のコードにはMITライセンスを適用します。第三者製のライブラリや同梱物にはそれぞれの利用条件が適用されます。
+
 ## Credits / 参照
 
-Image input uses STEP4, clipvec, ag-psd, VTracer, resvg and pi-heif. [Licenses](licenses) · [clipvec provenance](step4/clipvec/UPSTREAM.md). The HEIF decoder includes LGPL libraries in separate DLLs. See the runtime notices and source links in licenses/pi-heif in the Windows package. Users may replace the LGPL libraries with compatible modified builds.
+Image input uses STEP4, clipvec, ag-psd, VTracer, resvg and pi-heif. [Licenses / ライセンス](licenses) · [clipvec provenance / clipvecの出典](step4/clipvec/UPSTREAM.md). The HEIF decoder includes LGPL libraries in separate DLLs. See the runtime notices and source links in licenses/pi-heif in the Windows package. Users may replace the LGPL libraries with compatible modified builds. / 画像入力にはSTEP4、clipvec、ag-psd、VTracer、resvg、pi-heifを使います。HEIFデコーダーはLGPLのライブラリを独立したDLLとして同梱しています。Windows版の licenses/pi-heif に利用条件とソースへのリンクがあります。互換性のある改変版に差し替えられます。
 
 The CLIP vector layout follows the documented [clipfile-rs](https://github.com/Aodaruma/clipfile-rs) work. Layers and PSD output use [clipparse](https://github.com/wamsoft/clipparse) and [psdparse](https://github.com/wamsoft/psdparse). / CLIPのベクター形式はclipfile-rsの公開資料を参照し、画素読込とPSD出力にclipparseとpsdparseを使っています。
 
@@ -215,30 +226,30 @@ The CLIP vector layout follows the documented [clipfile-rs](https://github.com/A
 | Super FURU AI 4-koma System | [GitHub](https://github.com/FURUYAN1234/nano-banana-pro) | [note](https://note.com/happy_duck780/n/ndf063558c1f5) |
 | AI Story Maker | [GitHub](https://github.com/FURUYAN1234/story-maker) | [note](https://note.com/happy_duck780/n/nd3d972922868) |
 | AI Character Sheet Maker | [GitHub](https://github.com/FURUYAN1234/character-sheet-maker) | [note](https://note.com/happy_duck780/n/neccbebd7d957) |
-| AI漫画翻訳ツール | [GitHub](https://github.com/FURUYAN1234/comic-translation) | [note](https://note.com/happy_duck780/n/ne462dfc55ec8) |
+| AI Manga Translation Tool / AI漫画翻訳ツール | [GitHub](https://github.com/FURUYAN1234/comic-translation) | [note](https://note.com/happy_duck780/n/ne462dfc55ec8) |
 | PanoForge | [GitHub](https://github.com/FURUYAN1234/panoforge) | [note](https://note.com/happy_duck780/n/nb53b121fef88) |
 | AI Voice Comic Maker | [GitHub](https://github.com/FURUYAN1234/ai-voice-comic-maker) | [note](https://note.com/happy_duck780/n/ndc6533c1512f) |
-| 物語バズメーカー | [GitHub](https://github.com/FURUYAN1234/viral-radar) | [note](https://note.com/happy_duck780/n/ncc593101d77f) |
-| ナレーション動画メーカー | [GitHub](https://github.com/FURUYAN1234/gemini-narration-studio) | [note](https://note.com/happy_duck780/n/n97d49c1c98b1) |
-| FURU Animation Studio / 漫画のアニメ制作 | [GitHub](https://github.com/FURUYAN1234/furu-animation-studio) | [note](https://note.com/happy_duck780/n/nf9a11835069c) |
-| FURU Voice Lens | Two-model speaker comparison / 2モデルによる声紋照合 | [GitHub](https://github.com/FURUYAN1234/furu-voice-lens) · [Guide / 解説](https://note.com/happy_duck780/n/n500688eb2cb5) |
+| Story Buzz Maker / 物語バズメーカー | [GitHub](https://github.com/FURUYAN1234/viral-radar) | [note](https://note.com/happy_duck780/n/ncc593101d77f) |
+| Narrated Video Maker / ナレーション動画メーカー | [GitHub](https://github.com/FURUYAN1234/gemini-narration-studio) | [note](https://note.com/happy_duck780/n/n97d49c1c98b1) |
+| FURU Animation Studio · Animate manga / 漫画のアニメ制作 | [GitHub](https://github.com/FURUYAN1234/furu-animation-studio) | [note](https://note.com/happy_duck780/n/nf9a11835069c) |
+| FURU Voice Lens · Two-model speaker comparison / 2モデルによる声紋照合 | [GitHub](https://github.com/FURUYAN1234/furu-voice-lens) | [Guide on note / noteの解説](https://note.com/happy_duck780/n/n500688eb2cb5) |
 | AI Image Bridge | [GitHub](https://github.com/FURUYAN1234/ai-image-bridge) | [note](https://note.com/happy_duck780/n/n6747a089fce7) |
-| AIトレーサー なぞり君 | [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) | [note](https://note.com/happy_duck780/n/n75301de9493a) |
+| AI Tracer Nazori-kun / AIトレーサー なぞり君 | [GitHub](https://github.com/FURUYAN1234/ai-tracer-nazori-kun) | [note](https://note.com/happy_duck780/n/n75301de9493a) |
 | MiniMax H3 Video | [GitHub](https://github.com/FURUYAN1234/comfyui-h3-workflows) | [note](https://note.com/happy_duck780/n/n15e732b3147b) |
 | MiniMax H3 MV | [GitHub](https://github.com/FURUYAN1234/comfyui-h3-workflows) | [note](https://note.com/happy_duck780/n/ne8a84cb6db37) |
 | KomaOrbit | [GitHub](https://github.com/FURUYAN1234/comfyui-h3-workflows) | [note](https://note.com/happy_duck780/n/n3f68482d5edd) |
-| 長尺動画AnimeSharpアップスケーラー | [GitHub](https://github.com/FURUYAN1234/comfyui-long-video-upscaler) | [note](https://note.com/happy_duck780/n/n0f190160e307) |
-| 日本語おまかせ作曲 | [GitHub](https://github.com/FURUYAN1234/ComfyUI-YuE2-Japanese) | [note](https://note.com/happy_duck780/n/n57df44cf7fd2) |
-| 日本語おまかせナレーション | [GitHub](https://github.com/FURUYAN1234/ComfyUI-Local-Narration-Japanese) | [note](https://note.com/happy_duck780/n/nda7ed302d544) |
+| AnimeSharp Long Video Upscaler / 長尺動画AnimeSharpアップスケーラー | [GitHub](https://github.com/FURUYAN1234/comfyui-long-video-upscaler) | [note](https://note.com/happy_duck780/n/n0f190160e307) |
+| Automatic Japanese Music Composition / 日本語おまかせ作曲 | [GitHub](https://github.com/FURUYAN1234/ComfyUI-YuE2-Japanese) | [note](https://note.com/happy_duck780/n/n57df44cf7fd2) |
+| Automatic Japanese Narration / 日本語おまかせナレーション | [GitHub](https://github.com/FURUYAN1234/ComfyUI-Local-Narration-Japanese) | [note](https://note.com/happy_duck780/n/nda7ed302d544) |
 | MangaScreen JP | [GitHub](https://github.com/FURUYAN1234/ComfyUI-MangaScreen-JP) | [note](https://note.com/happy_duck780/n/n5c89a250fb82) |
 | Local Handoff MCP | [GitHub](https://github.com/FURUYAN1234/local-handoff-mcp) | [note](https://note.com/happy_duck780/n/n806c7bc6de94) |
-| AI Usage / 残量 | [GitHub](https://github.com/FURUYAN1234/codex-usage-overlay) | [note](https://note.com/happy_duck780/n/n98e53f17d74a) |
+| AI Usage · Remaining quota / 残量 | [GitHub](https://github.com/FURUYAN1234/codex-usage-overlay) | [note](https://note.com/happy_duck780/n/n98e53f17d74a) |
 
 [Suite overview / アプリ・ワークフロー総合案内](https://note.com/happy_duck780/n/nbdf826604ce7)
 
 [GitHub repository / GitHubリポジトリ](https://github.com/FURUYAN1234/clip-drop)
 
-### FURU Terminal Tidy / Windowsの補助窓を整理
+### FURU Terminal Tidy · Organize Windows helper consoles / Windowsの補助窓を整理
 
 Keep quiet helper consoles in the notification area while jobs continue. / 実行中の処理を止めずに、静かな補助窓を通知領域に収納できます。
 

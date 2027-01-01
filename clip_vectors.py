@@ -1,6 +1,6 @@
 """Read ordinary CLIP strokes using the documented clipfile-rs layouts."""
 from contextlib import closing
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import isfinite
 from pathlib import Path
 from struct import unpack, unpack_from
@@ -13,11 +13,34 @@ class ClipFormatError(ValueError):
     pass
 
 
+@dataclass(frozen=True)
+class LayerOmission:
+    """ベクターレイヤー単位の未対応・読込不可による構造的欠落情報。"""
+
+    count: int
+    reasons: tuple
+
+
+@dataclass(frozen=True)
+class StrokeParseResult:
+    """ストローク塊の解析結果（近似と欠落を構造的に分離）。"""
+
+    paths: list
+    approximations: tuple
+    omissions: tuple
+    omitted_count: int
+
+    @property
+    def issues(self):
+        return sorted(set(self.approximations) | set(self.omissions))
+
+
 @dataclass
 class VectorData:
     layer_types: dict
     strokes: dict
     warnings: list
+    omitted: dict = field(default_factory=dict)
 
 
 def read_vectors(source):
@@ -69,6 +92,7 @@ def read_vectors(source):
                         if {'MainId', 'LayerId', 'VectorData'} <= vector_cols else [])
 
         strokes, warnings = {}, []
+        omitted_counts, omitted_reasons = {}, {}
         for layer_id, name in rows:
             if not name:
                 continue
@@ -76,14 +100,24 @@ def read_vectors(source):
                 name = name.encode('ascii')
             block = objects.get(name)
             if not block or block[1] > 64 * 1024**2:
-                warnings.append(f'レイヤー {layer_id} のストロークデータを読み込めません。')
+                reason = 'ストロークデータを読み込めません。'
+                warnings.append(f'レイヤー {layer_id} の{reason}')
+                omitted_counts[layer_id] = omitted_counts.get(layer_id, 0) + 1
+                omitted_reasons.setdefault(layer_id, set()).add(reason)
                 continue
             start, length = block
             stream.seek(start)
-            paths, issues = read_strokes(stream.read(length))
-            strokes.setdefault(layer_id, []).extend(paths)
-            warnings.extend(f'レイヤー {layer_id}：{issue}' for issue in issues)
-        return VectorData(layers, strokes, warnings)
+            parsed = parse_strokes(stream.read(length))
+            strokes.setdefault(layer_id, []).extend(parsed.paths)
+            warnings.extend(f'レイヤー {layer_id}：{issue}' for issue in parsed.issues)
+            if parsed.omitted_count:
+                omitted_counts[layer_id] = omitted_counts.get(layer_id, 0) + parsed.omitted_count
+                omitted_reasons.setdefault(layer_id, set()).update(parsed.omissions)
+        omitted = {
+            layer_id: LayerOmission(count, tuple(sorted(omitted_reasons[layer_id])))
+            for layer_id, count in omitted_counts.items()
+        }
+        return VectorData(layers, strokes, warnings, omitted)
 
 
 def fmt(value):
@@ -100,8 +134,11 @@ def smooth_controls(a, b, c, d):
     return first, second
 
 
-def read_strokes(raw):
-    paths, issues = [], set()
+def parse_strokes(raw):
+    """ストローク列を解析し、近似警告と未対応による欠落を分けて返す。"""
+    paths = []
+    approximations, omissions = set(), set()
+    omitted_count = 0
     cursor = point_total = 0
     while cursor < len(raw):
         if len(raw) - cursor < 24:
@@ -114,10 +151,12 @@ def read_strokes(raw):
         start, cursor = cursor, end
         kind, curve = flags & 0xD, flags & 0xF0
         if kind != 1 or (header, section) not in {(88, 72), (92, 76)} or default != 88:
-            issues.add('未対応のストローク形式があります。')
+            omissions.add('未対応のストローク形式があります。')
+            omitted_count += 1
             continue
         if record != {0x10: 88, 0x20: 104, 0x40: 120, 0x80: 88}.get(curve):
-            issues.add('未対応の曲線形式があります。')
+            omissions.add('未対応の曲線形式があります。')
+            omitted_count += 1
             continue
         if not count:
             continue
@@ -141,7 +180,7 @@ def read_strokes(raw):
         width = 2 * radius * sum(widths) / count
         alpha = opacity * sum(alphas) / count
         if max(widths) - min(widths) > 0.0001 or max(alphas) - min(alphas) > 0.0001:
-            issues.add('ストローク内の線幅・濃淡の変化は平均値に近似しました。')
+            approximations.add('ストローク内の線幅・濃淡の変化は平均値に近似しました。')
         if width <= 0 or alpha <= 0:
             continue
         color = '#' + rgb
@@ -168,7 +207,7 @@ def read_strokes(raw):
                 d = positions[(j + 1) % count] if closed or j + 1 < count else c
                 u, v = smooth_controls(a, b, c, d)
                 pieces.append('C ' + ' '.join(map(pair, [b if corners[i] else u, c if corners[j] else v, c])))
-                issues.add('クリスタのスプラインを SVG のベジェ曲線に近似しました。')
+                approximations.add('クリスタのスプラインを SVG のベジェ曲線に近似しました。')
         if closed:
             pieces.append('Z')
         paths.append(ET.Element('path', {
@@ -176,4 +215,14 @@ def read_strokes(raw):
             'stroke-width': fmt(width), 'stroke-linecap': 'round',
             'stroke-linejoin': 'round', 'opacity': fmt(alpha),
         }))
-    return paths, sorted(issues)
+    return StrokeParseResult(
+        paths=paths,
+        approximations=tuple(sorted(approximations)),
+        omissions=tuple(sorted(omissions)),
+        omitted_count=omitted_count,
+    )
+
+
+def read_strokes(raw):
+    parsed = parse_strokes(raw)
+    return parsed.paths, parsed.issues

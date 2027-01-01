@@ -120,19 +120,19 @@ function artOpacity(group, raster) {
   return {mask: {defaultColor: 0, imageData: {...raster, data}}};
 }
 
-function readLayeredPage(source) {
+function readLayeredPage(source, original) {
   const doc = new DOMParser().parseFromString(source.replace(/^\uFEFF/, ''), 'image/svg+xml');
   const root = doc.documentElement;
   const width = Number(root.getAttribute('width')), height = Number(root.getAttribute('height'));
   if (!Number.isInteger(width) || !Number.isInteger(height) || Math.min(width,height) <= 0 ||
-    Math.max(width,height) > 30000 || width * height > 32000000) throw Error('この原稿の寸法はレイヤー付き保存の範囲外です。');
+    Math.max(width,height) > 30000 || width * height > 40000000) throw Error('この原稿の寸法はレイヤー付き保存の範囲外です。');
   const groups = elements(root);
   const byId = (nodes, id) => {
     const node = nodes.find(child => child.getAttribute('id') === id);
     if (!node) throw Error('変換元のレイヤー「' + id + '」を確認できませんでした。');
     return node;
   };
-  const base = rasterImage(elements(byId(groups, 'art-raster'))[0], width, height);
+  const base = original ? {width,height,data:new Uint8ClampedArray(original.data.buffer,original.data.byteOffset,original.data.byteLength)} : rasterImage(elements(byId(groups, 'art-raster'))[0], width, height);
   return {root, width, height, groups, byId, base};
 }
 
@@ -186,11 +186,11 @@ function clipMaterials(groups,base){
   return encodePng({width,height,depth:8,channels:1,data:map});
 }
 
-export function buildClipPayload(source, render) {
-  const {root, width, height, groups, byId, base} = readLayeredPage(source);
+export function buildClipPayload(source, render, original) {
+  const {root, width, height, groups, byId, base} = readLayeredPage(source, original);
 
-  if (width > 8192 || height > 8192 || width * height > 16_000_000)
-    throw Error('CLIPの保存上限は一辺8192px、1600万画素です。');
+  if (width > 8192 || height > 8192 || width * height > 40_000_000)
+    throw Error('CLIPの保存上限は一辺8192px、4000万画素です。');
   const renders = [{name: '絵（フキダシなし・原寸）', left: 0, top: 0, imageData: base}];
   for (const bubble of elements(byId(groups, 'balloons'))) {
     const {body, lettering} = readBalloon(bubble, byId);
@@ -224,8 +224,8 @@ export function buildClipPayload(source, render) {
 
 // This consumes the verified SVG from the same save session. Each vector source
 // stays embedded, including tile clips, tapered line outlines and width data.
-export function buildMangaPsd(source, render, onProgress = () => {}) {
-  const {root, width, height, groups, byId, base} = readLayeredPage(source);
+export function buildMangaPsd(source, render, onProgress = () => {}, dpi = 72, original) {
+  const {root, width, height, groups, byId, base} = readLayeredPage(source, original);
 
   const paper = {name: '絵（原寸ラスター・フキダシなし）', imageData: base};
   const composite = {...base, data: base.data.slice()};
@@ -277,7 +277,9 @@ export function buildMangaPsd(source, render, onProgress = () => {}) {
   }
   onProgress('PSDを書き出し中');
   const balloons = {name: 'フキダシ（ベクター）', children: bubbles, opened: false};
-  const imageResources = undefined;
+  const imageResources = {resolutionInfo: {
+    horizontalResolution:dpi, horizontalResolutionUnit:'PPI', widthUnit:'Inches',
+    verticalResolution:dpi, verticalResolutionUnit:'PPI', heightUnit:'Inches'}};
   const parts=Array.from(readMaterials(groups,width,height),entry=>entry.layer);
   const children=[paper,vectors];
   if(parts.length)children.push({name:'絵の分解（原寸）',hidden:true,opened:false,children:parts});
@@ -295,7 +297,8 @@ export function buildMangaPsd(source, render, onProgress = () => {}) {
       return item.name!==p.name || Boolean(item.hidden)!==p.hidden || item.left!==p.left || item.top!==p.top;
     }))throw Error('PSDの分解レイヤーの名前、表示状態、位置を確認できませんでした。');
   }
-  if (check.width !== width || check.height !== height || check.children?.length !== children.length || !baseCheck || baseCheck.hidden ||
+  if (check.imageResources?.resolutionInfo?.horizontalResolution !== dpi ||
+    check.imageResources?.resolutionInfo?.verticalResolution !== dpi || check.width !== width || check.height !== height || check.children?.length !== children.length || !baseCheck || baseCheck.hidden ||
     !vectorCheck?.hidden || balloonCheck?.hidden || balloonCheck?.children?.length !== bubbles.length ||
     vectorCheck.children?.length !== objects.length || (check.linkedFiles || []).length !== linkedFiles.length ||
     (vectorCheck.children || []).some((layer, index) => layer.placedLayer?.type !== 'vector' ||

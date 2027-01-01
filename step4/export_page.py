@@ -25,12 +25,12 @@ from clipvec.vector import Point, Stroke
 
 def read_page(stream, lettering=None):
     size, = struct.unpack("<I", stream.read(4))
-    if not 0 < size <= 32_768:
+    if not 0 < size <= 128 * 1024:
         raise ValueError("invalid-image")
     manifest = json.loads(stream.read(size))
     width, height = manifest["width"], manifest["height"]
     if (not all(type(n) is int and 0 < n <= 8192 for n in (width, height))
-            or width * height > 16_000_000):
+            or width * height > 40_000_000):
         raise ValueError("invalid-image")
     records = manifest["records"]
     if not 1 <= len(records) <= 65:
@@ -40,7 +40,7 @@ def read_page(stream, lettering=None):
         name, left, top, length = (record[k] for k in ("name", "left", "top", "bytes"))
         if (not isinstance(name, str) or not 0 < len(name) <= 80 or any(ord(c) < 32 for c in name)
                 or not all(type(n) is int for n in (left, top, length))
-                or min(left, top) < 0 or not 0 < length <= 64 * 1024 * 1024):
+                or min(left, top) < 0 or not 0 < length <= 160 * 1024 * 1024):
             raise ValueError("invalid-image")
         data = stream.read(length)
         if len(data) != length:
@@ -48,7 +48,7 @@ def read_page(stream, lettering=None):
         with Image.open(io.BytesIO(data), formats=("PNG",)) as image:
             w, h = image.size
             pixels += w * h
-            if (left + w > width or top + h > height or pixels > 48_000_000
+            if (left + w > width or top + h > height or pixels > 80_000_000
                     or (i == 0 and (left, top, w, h) != (0, 0, width, height))):
                 raise ValueError("invalid-image")
             rgba = np.asarray(image.convert("RGBA"))
@@ -326,7 +326,7 @@ def export_page(source, destination, *, prepared=None, dpi=72, substitutions=Non
         if saved is None or tuple(saved) != thumbnail:
             raise ValueError("readback-failed")
         actual_names = {layer["LayerName"] for _, layer, _ in with_readback.layer_tree()}
-        if (with_readback.canvas["width"], with_readback.canvas["height"]) != (width, height):
+        if (with_readback.canvas["width"], with_readback.canvas["height"], with_readback.canvas["dpi"]) != (width, height, dpi):
             raise ValueError("readback-failed")
         if not set(expected_layers).issubset(actual_names) or len(with_readback.vector_layer(vector).strokes) != len(strokes):
             raise ValueError("readback-failed")

@@ -87,7 +87,7 @@ class TestMCP(unittest.TestCase):
                 target = root/('app-'+version)/'mcp/server.mjs'
                 target.parent.mkdir(parents=True)
                 target.write_text(Path('mcp/server.mjs').read_text('utf8').replace(
-                    "version:'1.0.0'", "version:'"+version+"'"), 'utf8')
+                    "version:'1.0.1'", "version:'"+version+"'"), 'utf8')
             (root/'active-version.txt').write_text('1.0.1', 'utf8')
             c = Client(folder, str(root/'app-1.0.0/mcp/server.mjs'))
             try:

@@ -1,4 +1,4 @@
-"""Mock-based UI and queue tests for CLIP Drop v1.0.0 (no GUI/network)."""
+"""Mock-based UI and queue tests for CLIP Drop v1.0.1 (no GUI/network)."""
 from dataclasses import dataclass
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_loader
@@ -225,8 +225,8 @@ class ClipDropUiTests(TestCase):
             lambda *a: FakePageResult(Path('.'), 'ok'),
             lambda _k: 'OpenAI',
         )
-        self.assertEqual(mod.APP_VERSION, 'v1.0.0')
-        self.assertEqual(mod.APP_TITLE, 'CLIP Drop v1.0.0')
+        self.assertEqual(mod.APP_VERSION, 'v1.0.1')
+        self.assertEqual(mod.APP_TITLE, 'CLIP Drop v1.0.1')
         self.assertEqual(mod.VALID_PROVIDERS, frozenset({'OpenAI'}))
 
         app = mod.DropWindow()

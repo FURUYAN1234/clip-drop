@@ -1,5 +1,5 @@
-"""Windows drag-and-drop entry point for CLIP Drop v1.0.0."""
-from dataclasses import dataclass, field, replace
+"""Windows drag-and-drop entry point for CLIP Drop v1.0.1."""
+from dataclasses import replace
 from pathlib import Path
 from queue import Empty, Queue
 from threading import Event, Thread
@@ -21,23 +21,14 @@ except ImportError as error:
     raise SystemExit(1)
 
 
-APP_VERSION = 'v1.0.0'
+APP_VERSION = 'v1.0.1'
 APP_TITLE = f'CLIP Drop {APP_VERSION}'
 
-FORMAT_SPECS = (
-    ('tiff', 'TIFF'),
-    ('svg', 'SVG'),
-    ('psd', 'PSD'),
-    ('clip', 'CLIP'),
-)
-DEFAULT_FORMATS = ('psd', 'clip')
-IMAGE_EXTENSIONS = (
-    '.png', '.jpg', '.jpeg', '.jfif', '.tif', '.tiff',
-    '.gif', '.webp', '.bmp', '.avif', '.heic', '.heif', '.psd',
-)
-IMAGE_SUFFIXES = frozenset(IMAGE_EXTENSIONS)
-IMAGE_FILE_PATTERNS = ' '.join(f'*{ext}' for ext in IMAGE_EXTENSIONS)
-CLIP_SUFFIX = '.clip'
+from jobs import (FORMAT_SPECS, DEFAULT_FORMATS, IMAGE_EXTENSIONS, IMAGE_SUFFIXES,
+                  IMAGE_FILE_PATTERNS, CLIP_SUFFIX, JobMeta, ConversionJob,
+                  classify_input, build_jobs, format_labels, scrub_secret)
+from diagnostics import preflight
+
 VALID_PROVIDERS = frozenset({cloud.OPENAI})
 VERIFY_DEBOUNCE_MS = 500
 AUTO_VERIFY_MIN_LEN = 15
@@ -65,42 +56,6 @@ ERR_INK = '#9A2E25'
 ERR_BG = '#F9ECEA'
 
 
-@dataclass(frozen=True)
-class JobMeta:
-    """画面側へ安全に渡すジョブ情報（APIキーを含めない）。"""
-
-    path: Path
-    kind: str
-    formats: tuple
-    use_ai: bool
-
-
-@dataclass(frozen=True)
-class ConversionJob:
-    """投入時点の設定を固定した変換ジョブ。"""
-
-    path: Path
-    kind: str
-    formats: tuple
-    use_ai: bool
-    api_key: str = field(default='', repr=False)
-    cancelled: object = field(default=None, repr=False)
-
-    @property
-    def meta(self):
-        return JobMeta(self.path, self.kind, self.formats, self.use_ai)
-
-
-def classify_input(path):
-    """入力ファイルの拡張子から変換経路を判定する。"""
-    suffix = Path(path).suffix.lower()
-    if suffix == CLIP_SUFFIX:
-        return 'clip'
-    if suffix in IMAGE_SUFFIXES:
-        return 'image'
-    return 'unsupported'
-
-
 def detect_api_provider(raw_key):
     """APIキーの先頭文字から OpenAI キー候補か非対応かを仮判定する（キー自体は返さない）。"""
     key = (raw_key or '').strip()
@@ -123,52 +78,19 @@ def provider_destination_label(_provider=None):
     return cloud.OPENAI
 
 
-def format_labels(formats):
-    """小文字の形式タプルを表示用の大文字表記へ整形する。"""
-    label_map = dict(FORMAT_SPECS)
-    return '・'.join(label_map.get(item, str(item).upper()) for item in formats)
-
-
-def scrub_secret(text, secret):
-    """エラー文字列等にAPIキーが含まれてもマスクする。"""
-    message = str(text)
-    if isinstance(secret, str) and secret and secret in message:
-        return message.replace(secret, '***')
-    return message
-
-
-def build_jobs(paths, formats, use_ai=True, api_key=''):
-    """投入時点の設定をスナップショットしてジョブ一覧を作る。"""
-    normalized_formats = tuple(item for item, _ in FORMAT_SPECS if item in formats)
-    if not normalized_formats:
-        normalized_formats = DEFAULT_FORMATS
-    # 漫画画像の分離は常にOpenAI専用（TIFF単独の原寸保存のみAI解析不要）
-    effective_ai = normalized_formats != ('tiff',)
-    effective_key = (api_key.strip() if isinstance(api_key, str) else api_key) if effective_ai else ''
-    jobs = []
-    for raw in paths:
-        if not raw:
-            continue
-        path = Path(raw)
-        kind = classify_input(path)
-        jobs.append(ConversionJob(
-            path=path,
-            kind=kind,
-            formats=normalized_formats if kind == 'image' else (),
-            use_ai=effective_ai if kind == 'image' else False,
-            api_key=effective_key if kind == 'image' else '',
-        ))
-    return jobs
-
-
 def execute_job(job, progress_callback, clip_converter=None, page_converter=None):
     """ジョブ種別に応じて漫画画像変換または従来の .clip 変換を実行する。"""
     clip_fn = convert if clip_converter is None else clip_converter
     page_fn = convert_page if page_converter is None else page_converter
+    if job.review and job.kind in ('clip', 'image'):
+        notes = preflight(job.path, job.formats)
+        if not job.review(None, notes, 'preflight'):
+            raise ValueError('事前診断で中止しました。原稿は送信していません。')
     if job.kind == 'clip':
         return clip_fn(job.path)
     if job.kind == 'image':
-        return page_fn(job.path, job.formats, job.use_ai, job.api_key, progress_callback)
+        return page_fn(job.path, job.formats, job.use_ai, job.api_key, progress_callback,
+                       **({"review": job.review} if job.review else {}))
     if job.path.is_dir():
         raise ValueError(
             'フォルダーは変換できません。PNG・JPEG・TIFF・WebP・GIF・BMP・AVIF・HEIC・PSD 等の漫画画像、または .clip ファイルを選んでください。'
@@ -555,6 +477,7 @@ class DropWindow:
         self.active = 0
         self.finished = 0
         self.failed = 0
+        self.diff_window = None
         self.latest = None
         self.latest_error = None
         self.errors = []
@@ -688,6 +611,10 @@ class DropWindow:
             state='disabled', relief='flat',
         )
         self.error.pack(side='right')
+        self.difference = tk.Button(actions, text='差分を見る', command=self.show_difference,
+            font=('Yu Gothic UI', 9), background=PAPER, foreground=ACCENT, relief='flat',
+            disabledforeground=MUTED, padx=8, pady=3, state='disabled')
+        self.difference.pack(side='left', padx=6)
 
         # 上部設定カード：漫画画像用の出力形式とOpenAI接続状態
         settings_card = tk.Frame(
@@ -722,6 +649,12 @@ class DropWindow:
             cb.pack(side='left', padx=(0, 12))
             self.format_checks[key] = cb
 
+        self.review_var = tk.BooleanVar(value=False)
+        self.review_check = tk.Checkbutton(
+            fmt_row, text='事前診断・吹き出し確認', variable=self.review_var,
+            font=('Yu Gothic UI', 9, 'bold'), background=CARD, foreground=ACCENT,
+            disabledforeground=MUTED, activebackground=CARD, state='disabled')
+        self.review_check.pack(side='left')
         self.format_hint = tk.Label(
             fmt_row, text='API接続後に選択可能',
             font=('Yu Gothic UI', 8), background=CARD, foreground=SUBTLE,
@@ -926,7 +859,7 @@ class DropWindow:
         self.update_format_summary()
         if not was_connected and not self.active and not self.finished and not self.failed:
             self.status.configure(
-                text='OpenAI接続済み。原稿の隣に保存。大判はレイヤーを縮小（CLIPあり1,600万／ほか3,200万画素）。TIFFは原寸。',
+                text='OpenAI接続済み。原稿の隣に保存。レイヤーは4,000万画素まで（CLIPは長辺8,192pxまで）。TIFFは原寸。',
                 foreground=SUBTLE,
             )
 
@@ -934,7 +867,13 @@ class DropWindow:
         if self.key_dialog is dialog:
             self.key_dialog = None
 
+    def close_difference(self):
+        if self.diff_window is not None and self.diff_window.winfo_exists():
+            self.diff_window.destroy()
+        self.diff_window = None
+
     def disconnect_api(self):
+        self.close_difference()
         """OpenAI API接続を解除し、待機中のAI送信を止めて全機能を再ロックする。"""
         self.bridge.disconnect()
         self.stop_ai()
@@ -960,7 +899,7 @@ class DropWindow:
         tiff_only = self.selected_formats() == ('tiff',)
 
         # 全機能ロック制御（未接続時は APIキー設定… とウィンドウ閉じ以外すべて非活性）
-        for cb in self.format_checks.values():
+        for cb in (*self.format_checks.values(), self.review_check):
             cb.configure(
                 state='normal' if connected else 'disabled',
                 cursor='hand2' if connected else '',
@@ -1061,6 +1000,9 @@ class DropWindow:
         )
 
     def _set_folder_enabled(self, enabled):
+        ready = enabled and self.is_api_connected() and self.latest
+        available = ready and any(self.latest.directory.glob("*.diff.png"))
+        self.difference.configure(state='normal' if available else 'disabled')
         if enabled and self.is_api_connected():
             self.folder.configure(
                 state='normal', background=ACCENT, foreground='white', cursor='hand2',
@@ -1181,9 +1123,31 @@ class DropWindow:
         for job in jobs:
             if job.use_ai:
                 job = replace(job, cancelled=self._stop_ai)
+            if mcp_formats is None and self.review_var.get():
+                job = replace(job, review=self.review_page, cancelled=self._stop_ai)
             self.pending.put(job)
             self.active += 1
         self._render_running_status()
+
+    def review_page(self, image, rows, stage):
+        # Tk owns all dialogs. The worker only transfers immutable job state.
+        answer = Queue(maxsize=1)
+        self.events.put(('review', image, rows, stage, answer))
+        return answer.get()
+
+    def handle_review(self, event):
+        _, image, rows, stage, answer = event
+        result = None
+        try:
+            if self.is_api_connected():
+                if stage == 'preflight':
+                    from review_ui import confirm_plan
+                    result = confirm_plan(self.root, self.current_job, rows)
+                else:
+                    from region_editor import edit_regions
+                    result = edit_regions(self.root, image, rows, stage)
+        finally:
+            answer.put(result)
 
     def work(self):
         while True:
@@ -1216,6 +1180,9 @@ class DropWindow:
             while True:
                 event = self.events.get_nowait()
                 state = event[0]
+                if state == 'review':
+                    self.handle_review(event)
+                    continue
                 if state in ('verify_ok', 'verify_err'):
                     _, token, key, value = event
                     if self.key_dialog is not None:
@@ -1288,6 +1255,12 @@ class DropWindow:
     def poll(self):
         self.drain_events()
         self.poll_timer = self.root.after(100, self.poll)
+
+    def show_difference(self):
+        if self.latest and self.is_api_connected():
+            from review_ui import show_differences
+            self.close_difference()
+            self.diff_window = show_differences(self.root, self.latest.directory)
 
     def open_folder(self):
         if not self.is_api_connected():
