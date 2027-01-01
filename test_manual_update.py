@@ -32,7 +32,8 @@ class ButtonUpdates(TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.parent = Path(tmp.name)
+        # Windows runners may expose TEMP via an 8.3 alias. Resolve it like the real EXE.
+        self.parent = Path(tmp.name).resolve(strict=True)
         self.root = self.parent / u.NAME
         self.zip = self.parent / 'release.zip'
         self.tag = 'v1.0.3'
