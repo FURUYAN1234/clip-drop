@@ -1,5 +1,7 @@
 # Separating flattened manga and measuring two vector representations
 
+> Distribution of v1.0.1 is paused while Microsoft reviews a possible false positive. This document describes v1.0.1. The development version, v1.0.2, removes automatic updates. Selecting “更新を確認” opens the official releases page.
+
 CLIP Drop v1.0.1 · Stable release · January 1, 2027
 
 ## Method

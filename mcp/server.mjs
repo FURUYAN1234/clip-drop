@@ -1,22 +1,9 @@
 import {readFileSync,realpathSync,statSync} from 'node:fs';
-import {join,isAbsolute,basename,win32,dirname,resolve} from 'node:path';
-import {fileURLToPath,pathToFileURL} from 'node:url';
+import {join,isAbsolute,basename,win32} from 'node:path';
 import {createConnection} from 'node:net';
 import {createInterface} from 'node:readline';
 // Standard MCP over stdio. No API key is accepted or handled by this process.
-const here=dirname(fileURLToPath(import.meta.url));
-const payload=dirname(here);
-// A previously registered server follows the launcher's version pointer after an update.
-if(/^app-\d\.\d\.\d$/.test(basename(payload))){
-  const top=dirname(payload);
-  const v=readFileSync(join(top,'active-version.txt'),'utf8').trim();
-  if(!/^\d\.\d\.\d$/.test(v))throw Error('Invalid active version');
-  const target=resolve(top,'app-'+v,'mcp','server.mjs');
-  if(target!==fileURLToPath(import.meta.url)){
-    await import(pathToFileURL(target).href);
-    process.exitCode=0;
-  }else await serve();
-}else await serve();
+await serve();
 async function serve(){
 const folder=process.argv[3];
 if(process.argv[2]!=='--folder'||!folder||!isAbsolute(folder)||folder.startsWith('\\\\')||folder.startsWith('//')||!statSync(folder).isDirectory()){
@@ -60,7 +47,7 @@ async function handle({method,params={}}){
   if(method==='initialize'){
     initialized=true;
     return {protocolVersion:versions.includes(params.protocolVersion)?params.protocolVersion:versions[0],
-            capabilities:{tools:{listChanged:false}},serverInfo:{name:'clip-drop',version:'1.0.1'}};
+            capabilities:{tools:{listChanged:false}},serverInfo:{name:'clip-drop',version:'1.0.2'}};
   }
   if(method==='ping')return {};
   if(!ready)throw -32600;

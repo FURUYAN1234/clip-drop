@@ -1,4 +1,4 @@
-"""Windows drag-and-drop entry point for CLIP Drop v1.0.1."""
+"""Windows drag-and-drop entry point for CLIP Drop v1.0.2."""
 from dataclasses import replace
 from pathlib import Path
 from queue import Empty, Queue
@@ -21,7 +21,7 @@ except ImportError as error:
     raise SystemExit(1)
 
 
-APP_VERSION = 'v1.0.1'
+APP_VERSION = 'v1.0.2'
 APP_TITLE = f'CLIP Drop {APP_VERSION}'
 
 from jobs import (FORMAT_SPECS, DEFAULT_FORMATS, IMAGE_EXTENSIONS, IMAGE_SUFFIXES,
@@ -552,7 +552,7 @@ class DropWindow:
         tools_row = tk.Frame(body, background=PAPER)
         tools_row.pack(side='top', fill='x', pady=(6, 0))
         self.update_btn = tk.Button(
-            tools_row, text='更新を確認', command=lambda: check_update(self, APP_VERSION[1:]),
+            tools_row, text='更新を確認', command=lambda: check_update(self),
             font=('Yu Gothic UI', 8, 'bold'), background=DISABLED_BG,
             foreground=DISABLED_FG, activebackground=ACCENT_SOFT,
             activeforeground=ACCENT_ACTIVE, disabledforeground=DISABLED_FG,
@@ -906,7 +906,7 @@ class DropWindow:
             )
         self._set_button_style(self.manual_btn, connected, CARD, ACCENT)
         self._set_button_style(self.select_btn, connected, CARD, ACCENT)
-        self._set_button_style(self.update_btn, connected and not getattr(self, 'checking', False), CARD, ACCENT)
+        self._set_button_style(self.update_btn, connected, CARD, ACCENT)
         self._set_folder_enabled(connected and self.latest is not None)
         self._set_error_enabled(connected and bool(self.latest_error))
 

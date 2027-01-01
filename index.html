@@ -11,14 +11,14 @@
   <main>
     <section class="hero" aria-labelledby="title">
       <div>
-        <p class="edition">Windows 正式版</p>
+        <p class="edition">Windows 版 v1.0.1 配布一時停止中</p>
         <h1 id="title">CLIP Drop</h1>
         <p>一枚になった漫画から、吹き出しだけを動かせます。OpenAIに接続してからPNGやスキャン画像をドロップし、絵・吹き出し・台詞を分け、Photoshopやクリスタで修正。TIFF、SVG、PSD、CLIPから保存形式を選べます。</p>
-        <a class="download" href="https://github.com/FURUYAN1234/clip-drop/releases/download/v{{VERSION}}/CLIP-Drop-v{{VERSION}}-win-x64.zip">Windows版をダウンロード</a>
-        <p class="version">v{{VERSION}} · Windows 64ビット</p>
+        <p><strong>Windows 版の起動ファイルが Microsoft Defender で検出されたため、v1.0.1 の配布を一時停止しています。誤検知の可能性について Microsoft に解析を依頼しました。確認が済むまで、この版の使用はお控えください。検疫からの復元や保護設定の変更はしないでください。</strong></p>
+        <p class="version">現在、v{{VERSION}} を開発中です。</p>
         <p><a href="docs/CLIP-Drop-manual.pdf">操作とAPI導入のマニュアル（PDF）</a></p>
       </div>
-      <img src="assets/app-screen.png" alt="保存形式を選ぶ画面">
+      <figure><img src="assets/app-screen.png" alt="v1.0.1 の保存形式を選ぶ画面"><figcaption>画面は配布停止中の v1.0.1 のものです。</figcaption></figure>
     </section>
     <section aria-labelledby="steps">
       <h2>吹き出しを確かめてから、台詞を直す</h2>
@@ -29,7 +29,7 @@
       <img src="assets/balloons.png" alt="元の絵、吹き出しを消した絵、位置を変えた絵">
       <p>中央はOpenAIで補完した背景、右はSVGの吹き出しを１個動かした例です。描き足した絵と読み取った台詞は原稿に合わせて直してください。</p>
       <ol>
-        <li>ZIPをすべて展開し、一番上のCLIP Drop.exeを起動します。バッチは不要です。</li>
+        <li>ZIPを新しい空のフォルダーへすべて展開し、CLIP Drop/CLIP Drop.exeを起動します。バッチは不要です。</li>
         <li>起動のたびに開く窓へOpenAIのキーを入れます。必要なモデルが確認できると窓が閉じます。接続するまで変換は使えません。</li>
         <li>保存形式を選び、PNG、JPEG、TIFF、GIF、WebP、BMP、AVIF、HEIC／HEIF、PSDなどをドロップします。</li>
         <li>原稿と同じ場所にできた変換結果フォルダーを開きます。</li>
@@ -38,12 +38,12 @@
       <img src="assets/steps.png" loading="lazy" alt="候補を抽出し、OpenAIで台詞を判定し、必要な背景を補完して保存する">
       <p>TIFFは原寸の統合画像。レイヤー付きの出力は4,000万画素まで、CLIPを含むときは長辺8,192pxまで。上限を超えると縮小します。小さい文字、開いた輪郭、黒い吹き出しは見落とすことがあります。コマ枠は絵に残ります。</p>
       <h2>MCPで画像を変換する</h2>
-      <p>画面を起動してOpenAIに接続したあと、「MCP接続」を押します。stdioの command は node、args は展開先の mcp/server.mjs と --folder、専用フォルダーの絶対パスです。５分以内に同じAIから clip_drop_status を呼び、接続を確認します。clip_drop_convert にはフォルダー直下の画像ファイル名と formats を渡します。アプリで送信を許可すると変換が始まり、終わったら status で結果を見ます。「MCP切断」で解除します。キーはMCPに渡しません。</p>
+      <p>CLIP Drop/CLIP Drop.exeを起動してOpenAIに接続したあと、「MCP接続」を押します。stdioの command は node（または同梱の CLIP Drop/_internal/node.exe）、args は展開先の CLIP Drop/mcp/server.mjs と --folder、専用フォルダーの絶対パスです。５分以内に同じAIから clip_drop_status を呼び、接続を確認します。clip_drop_convert にはフォルダー直下の画像ファイル名と formats を渡します。アプリで送信を許可すると変換が始まり、終わったら status で結果を見ます。「MCP切断」で解除します。キーはMCPに渡しません。</p>
       <h2>ペン線を直す。黒ベタを残す。</h2>
       <img src="assets/strokes.png" loading="lazy" alt="領域Aの黒画素IoUが固定幅46.495％から可変幅55.355％へ改善">
       <p>同じ漫画の３か所で、ペン線の太さを変えると、固定幅に比べて黒画素の重なりが7.363～8.859ポイント増えました。輪郭パスの一致は二値化した黒画素に限ります。<a href="https://github.com/FURUYAN1234/clip-drop/blob/main/docs/technical-paper-ja.md">測定条件と限界</a></p>
-      <h2>起動時の自動更新</h2>
-      <p>最上位のEXEがGitHubで正式版を確認。配布ZIPと内部ファイルのSHA-256を検査し、次回起動から切り替えます。「更新を確認」では新しい正式版を探し、任意で適用できます。</p>
+      <h2>更新の確認と新しい版への移行</h2>
+      <p>v1.0.2では従来の自動更新・外側ランチャー・app-版番号フォルダー・CheckUpdate.exe・active-version.txtを廃止し、CLIP Drop/CLIP Drop.exeを直接起動する構成に変更しました。OpenAI接続後の「更新を確認」は、既定ブラウザーで<a href="https://github.com/FURUYAN1234/clip-drop/releases">GitHub Releases一覧</a>を手動で開くだけです。新しい版を使うときは新しい空のフォルダーへすべて展開してください。</p>
       <h2>既存の.clipを受け取ったとき</h2>
       <p>OpenAIに接続したあと、クリスタの入っていないPCでも、.clipをドロップすればこのPCでSVG・PSD・PNGに変換できます。原稿は送信しません。ベクターレイヤーからは中心線を、ラスターレイヤーからは輪郭を取り出します。PSDでは対応する元のレイヤーを別々に保存します。ブラシの質感や可変線幅はPNGで照合できます。</p>
       <p>IllustratorではSVGを読み込めます。</p>
@@ -51,7 +51,7 @@
     <section aria-labelledby="test">
       <h2 id="test">線画原稿での検証</h2>
       <img src="assets/comparison.png" loading="lazy" alt="クリスタの原稿、書き出したSVG、Photoshop用のPSDを並べた検証画像">
-      <p>検証原稿３点はWindows版の app-{{VERSION}}/samples に同梱しています。</p>
+      <p>検証原稿３点はWindows版の CLIP Drop/samples に同梱しています。</p>
       <p><a href="https://youtu.be/eiG-JdE_9UU">吹き出しの分離とペン線のベクター変換を動画で見る</a> · <a href="https://note.com/happy_duck780/n/n8a38199a75db">紹介記事と変換の仕組み</a></p>
     </section>
   </main>

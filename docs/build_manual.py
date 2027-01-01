@@ -99,6 +99,7 @@ def render():
             y_line -= 13
         return top - box_h - 14
     y=header(pdf,'一枚の漫画から吹き出しを動かす',1)
+    y=paragraph(pdf,'開発中の v1.0.2 用の手順です。正式配布前です。v1.0.1 は配布を一時停止しています。',y)-12
     y=paragraph(pdf,'PNGやスキャン画像しか残っていないときも、吹き出しを絵から分けて、位置や台詞を直せます。変換の前にOpenAIへ接続します。まずは元原稿を残したまま、１ページで仕上がりを確かめてください。',y)-19
     y=picture('balloons.png',y,WIDTH)
     y=section(pdf,'左から順に見てください','左は統合済みの漫画です。中央は吹き出しを隠し、その下に窓や髪を推定して描き足した絵です。右では書き出したSVGの吹き出しを一つ左へ動かしました。隠れていた部分は推定なので、拡大して描き直しが必要な箇所を確かめます。',y)
@@ -117,7 +118,7 @@ def render():
     pdf.showPage()
     y=header(pdf,'OpenAIに接続する',3)
     y=picture('api.png',y,312)
-    y=section(pdf,'１　すべて展開して起動','Windows版ZIPを右クリックし「すべて展開」。一番上の CLIP Drop.exe を開きます。起動のたびにAPIキーの窓が開きます。接続するまで変換の操作は使えません。',y)
+    y=section(pdf,'１　空フォルダーへ展開して起動','Windows版ZIPを新しい空のフォルダーへ全展開し、CLIP Drop/CLIP Drop.exe を開きます。起動のたびにAPIキーの窓が開きます。接続するまで変換の操作は使えません。',y)
     y=section(pdf,'２　キーを貼る','OpenAIのキーを貼ります。必要なモデルを一覧で確認できると、この窓だけが閉じます。入れ直すときは「APIキー再設定…」を押します。台詞の判定は gpt-6-luna、背景の補完は gpt-image-2.6-sunburst です。',y)
     y=section(pdf,'接続を解除する','キーはアプリ内のメモリでだけ使います。「解除」で待機中の送信と以後の送信を止めます。すでに送信したリクエストは取り消せません。有料処理の自動再送はしません。',y)
     y=section(pdf,'窓が閉じない・変換が止まる','401はキー、403は権限、429は残高や利用上限を確認します。途中で止まったTIFFは完了分を残します。判定済みの台詞は救出フォルダーも確認します。',y)
@@ -140,7 +141,7 @@ def render():
     pdf.showPage()
     y=header(pdf,'MCPで画像を変換する',6)
     y=picture('mcp.png',y,248)
-    y=section(pdf,'通常起動の画面とstdio','MCPで扱えるのは画像入力のOpenAI分離だけです。既存の.clip変換とTIFFだけの保存は対象外です。APIキーはMCPに渡しません。先に CLIP Drop.exe を起動し、OpenAIに接続します。',y)
+    y=section(pdf,'通常起動の画面とstdio','MCPで扱えるのは画像入力のOpenAI分離だけです。既存の.clip変換とTIFFだけの保存は対象外です。APIキーはMCPに渡しません。先に CLIP Drop/CLIP Drop.exe を起動し、OpenAIに接続します。',y)
     y=section(pdf,'１　MCP接続を押す','画面の「MCP接続」を押します。５分以内に、同じAIから引数なしで clip_drop_status を呼び、接続済みであることを確認します。',y)
     y=section(pdf,'２　ファイル名と形式を渡す','clip_drop_convert には、専用フォルダー直下の画像ファイル名だけ（例 page.png）と formats を渡します。formats は小文字の tiff / svg / psd / clip を１個以上含む配列です。TIFF単独は指定できません。',y)
     y=section(pdf,'３　画面で送信を許可する','アプリ画面で送信を許可するとキューに入ります。完了後、clip_drop_status で直近の結果を確認します。使い終わったら「MCP切断」で解除します。',y)
@@ -164,7 +165,7 @@ def render():
     y = header(pdf, '従来の.clip原稿を受け取ったら', 9)
     y = paragraph(pdf, 'クリスタが入っていないWindows PCで .clip を受け取ったとき、OpenAIに接続したあと、このPCで変換できます。原稿は送りません。元データは残し、SVG・PSD・PNGと変換メモを読み書き可能な別フォルダーに保存します。', y) - 23
     y = section(pdf, '1  ZIPを展開する',
-                'Windows 64ビット用の配布ZIPを保存し、右クリックから「すべて展開」を選びます。展開したCLIP Dropフォルダー内の「CLIP Drop.exe」を開きます。ZIPの中から直接実行せず、同梱の部品を同じフォルダーに置いてください。', y)
+                'Windows 64ビット用の配布ZIPを保存し、新しい空のフォルダーへ「すべて展開」します。展開先の「CLIP Drop/CLIP Drop.exe」を開きます。ZIPの中から直接実行せず、同梱の部品を同じフォルダーに置いてください。', y)
     y = section(pdf, '2  OpenAIに接続する',
                 '起動時の窓、または「APIキー設定…」でキーを入れます。接続するまで .clip の変換も使えません。', y)
     y = section(pdf, '3  原稿をドロップする',
@@ -172,7 +173,7 @@ def render():
     y = section(pdf, '4  結果フォルダーを開く',
                 '完了したら「結果フォルダーを開く」を押します。元の原稿と同じ場所に「ファイル名 - 変換結果」フォルダーができます。同名のフォルダーがあれば連番が付き、前の結果は残ります。複数の変換では最後に成功したフォルダーが開きます。', y)
     y = section(pdf, '検証原稿で試す',
-                '配布ZIP内の app-1.0.1 の samples に、vector.clip、raster.clip、mixed.clip が入っています。混在原稿で試すなら mixed.clip をドロップしてください。結果フォルダーには変換メモも入ります。', y)
+                '展開した CLIP Drop/samples に、vector.clip、raster.clip、mixed.clip が入っています。混在原稿で試すなら mixed.clip をドロップしてください。結果フォルダーには変換メモも入ります。', y)
     y = section(pdf, 'ファイルを入れても変換できないとき',
                 '「エラーの詳細」を開き、対象ファイルと理由を確認します。原稿の場所に保存できない場合は、書き込み可能な場所へ原稿のコピーを置いて試してください。画面上部の「マニュアル取得」からこのPDFを開けます。', y)
     pdf.showPage()
@@ -196,19 +197,19 @@ def render():
     pdf.roundRect(MARGIN, y - 56, WIDTH, 56, 6, stroke=0, fill=1)
     paragraph(pdf, '対応範囲はWindows x64、長辺16,000px、4,000万画素、250レイヤーまでの静止画です。クリスタ固有のブラシ、調整レイヤー、文字やマスクなどの再現には差が出ます。元の .clip は保管してください。', y - 9, SMALL, 12)
     pdf.showPage()
-    y = header(pdf, '起動時に最新版を確認する', 11)
-    y = section(pdf, '最初の一度だけ', 'Windows版ZIPをすべて展開し、一番上の CLIP Drop.exe を使います。ショートカットもこのファイルを指定します。app-版番号 の中から直接起動すると更新を確認しません。', y)
-    y = section(pdf, '次の起動で切り替わります', '起動すると変換画面が開き、同時にGitHubで正式版の更新を探します。原稿は送りません。ダウンロードと照合が終わった後、次に開くときから新版を使います。', y)
-    y = section(pdf, '更新を確認', '画面の「更新を確認」では、新しい正式版があるかを調べ、任意で適用できます。反映は次回の起動です。原稿は送りません。', y)
-    y = section(pdf, '更新を取得できないとき', 'OpenAIに接続できていれば、今の版で変換できます。書き込み可能な場所に本体を置き、空き容量を確認してください。確認結果は %LOCALAPPDATA%\\CLIPDrop\\startup-update.txt に記録します。', y)
-    y = section(pdf, '自動更新の停止と再開', '起動ファイルの隣に空の disable-auto-update.txt を作成すると確認を停止します。再開するにはこのファイルを取り除きます。', y)
-    y = section(pdf,'MCPを使っている場合','更新後はAI側でMCPサーバーを再起動します。登録したフォルダーを削除する前に、MCP設定のパスを新しいフォルダーへ変更してください。',y)
+    y = header(pdf, '更新の確認と新しい版への移行', 11)
+    y = section(pdf, '自動更新と外側ランチャーの廃止', 'v1.0.2では、従来の自動更新・外側ランチャー・app-版番号フォルダー・CheckUpdate.exe・active-version.txt を廃止しました。展開先の CLIP Drop/CLIP Drop.exe がそのまま変換本体です。', y)
+    y = section(pdf, '「更新を確認」の動作', 'OpenAIに接続したあと「更新を確認」を押すと、既定ブラウザーで GitHub Releases 一覧を手動で開きます。自動ダウンロードや自動適用は行わず、原稿を送信することもありません。', y)
+    y = link('GitHub Releases 一覧を開く', 'https://github.com/FURUYAN1234/clip-drop/releases', y)
+    y = section(pdf, '新しい版へ入れ替える手順', '新しいWindows版ZIPが公開されたら、既存フォルダーへ上書きせず、新しい空のフォルダーへすべて展開します。ショートカットを作っている場合は、新しい CLIP Drop/CLIP Drop.exe に向け直してください。', y)
+    y = section(pdf, 'MCPを使っている場合', '新しいフォルダーへ切り替えるときは、古いフォルダーを削除する前にAI側のMCP設定を新しい CLIP Drop/mcp/server.mjs（同梱Node.jsを使う場合は CLIP Drop/_internal/node.exe）へ変更し、MCPを再起動してください。', y)
+    y = section(pdf, '古いフォルダーの整理', '新しい版での動作とMCP設定の切り替えを確認してから、不要になった古いフォルダーを削除してください。APIキーはファイルに保存されないため、新版でも起動時に接続し直します。', y)
     pdf.showPage()
     y=header(pdf,'MCPの設定例',12)
     y=section(pdf,'stdioサーバー','利用するAIのMCP設定に、次の command と args を登録します。パスは展開先に合わせて置き換えます。C:/Manga は、あらかじめ作った専用フォルダーの絶対パスです。',y)
-    y=mono('command: node\nargs: ["C:/Tools/CLIP Drop/app-1.0.1/mcp/server.mjs",\n       "--folder", "C:/Manga"]', y)
-    y=section(pdf,'Node.js','command は Node.js 22以降の node、または同梱の C:/Tools/CLIP Drop/app-1.0.1/_internal/node.exe です。通常起動の画面を開いたまま使います。',y)
-    y=section(pdf,'接続の確認','OpenAIに接続して「MCP接続」を押したあと、５分以内に同じAIから clip_drop_status を呼びます。切断は「MCP切断」です。更新後はMCPを再起動し、登録先の旧フォルダーを削除する前に、新版のパスに変更します。',y)
+    y=mono('command: node\nargs: ["C:/Tools/CLIP Drop/mcp/server.mjs",\n       "--folder", "C:/Manga"]', y)
+    y=section(pdf,'Node.js','command は Node.js 22以降の node、または同梱の C:/Tools/CLIP Drop/_internal/node.exe です。通常起動の画面を開いたまま使います。',y)
+    y=section(pdf,'接続の確認','OpenAIに接続して「MCP接続」を押したあと、５分以内に同じAIから clip_drop_status を呼びます。切断は「MCP切断」です。新しい版を別フォルダーへ展開したときは、旧フォルダーを削除する前にパスを新しい展開先へ変更し、MCPを再起動します。',y)
     y=section(pdf,'変換の依頼','clip_drop_convert にファイル名と formats を渡し、画面で送信を許可します。完了後は clip_drop_status で結果を確認します。キーは渡しません。',y)
     pdf.showPage()
     y=header(pdf,'クリスタで開いた分離原稿',13)

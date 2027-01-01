@@ -27,10 +27,3 @@ import skimage
 for stub in Path(skimage.__file__).parent.rglob("*.pyi"):
     args.extend(["--add-data",str(stub)+":"+stub.parent.relative_to(Path(skimage.__file__).parent.parent).as_posix()])
 subprocess.run(args+["CLIP Drop.pyw"],cwd=root,check=True)
-
-import os
-compiler = Path(os.environ['WINDIR']) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-subprocess.run([compiler, '/nologo','/platform:x64','/optimize+','/nowarn:0649','/define:MANUAL',
-    '/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll',
-    '/r:System.Web.Extensions.dll','/out:dist/CLIP Drop/CheckUpdate.exe',
-    'StartupUpdate.cs'],cwd=root,check=True)

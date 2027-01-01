@@ -80,18 +80,18 @@ class TestMCP(unittest.TestCase):
     def test_cancel_before_approval(self):
         self._disconnect('cancel')
 
-    def test_forward_after_update(self):
+    def test_never_import_a_sibling_from_a_legacy_pointer(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             for version in ('1.0.0', '1.0.1'):
                 target = root/('app-'+version)/'mcp/server.mjs'
                 target.parent.mkdir(parents=True)
                 target.write_text(Path('mcp/server.mjs').read_text('utf8').replace(
-                    "version:'1.0.1'", "version:'"+version+"'"), 'utf8')
+                    "version:'1.0.2'", "version:'"+version+"'"), 'utf8')
             (root/'active-version.txt').write_text('1.0.1', 'utf8')
             c = Client(folder, str(root/'app-1.0.0/mcp/server.mjs'))
             try:
-                self.assertEqual(c.version, '1.0.1')
+                self.assertEqual(c.version, '1.0.0')
             finally:
                 c.close()
 

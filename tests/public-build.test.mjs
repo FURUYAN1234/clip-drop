@@ -6,14 +6,16 @@ import { test } from 'node:test';
 import { buildPublic, publicFiles } from '../scripts/build-public.mjs';
 import { verifyBuiltSecurity } from '../scripts/web-security.mjs';
 
-test('the static guide points to the matching release and serves its manual and screenshots', async () => {
+test('the static guide announces the hold and development version and serves its manual and screenshots', async () => {
   const output = await mkdtemp(join(tmpdir(), 'clip-drop-public-'));
   try {
     const html = await buildPublic(output);
     verifyBuiltSecurity(html);
     assert.match(html, /connect-src 'none'/);
     const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
-    assert.ok(html.includes('/releases/download/v' + pkg.version + '/CLIP-Drop-v' + pkg.version + '-win-x64.zip'));
+    assert.ok(html.includes('v' + pkg.version + ' を開発中'));
+    assert.match(html, /v1\.0\.1 配布一時停止中/);
+    assert.doesNotMatch(html, /releases\/download\//);
     const manual = await readFile(join(output, 'docs', 'CLIP-Drop-manual.pdf'));
     assert.ok(manual.subarray(0, 5).equals(Buffer.from('%PDF-')));
     assert.doesNotMatch(html, /\{\{VERSION\}\}/);
@@ -50,5 +52,14 @@ test('README headings, prose and image descriptions are bilingual', async () => 
   for (const [, alt] of doc.matchAll(/<img [^>]*alt="([^"]+)"/g)) checkPair(alt);
   for (const [, url] of doc.matchAll(/<a href="([^"]+)"><img /g)) {
     assert.ok(doc.includes('](' + url + ')'), 'Missing visible link for ' + url);
+  }
+});
+
+test('hold notice covers the README and the old release notes', async () => {
+  for (const path of ['README.md', 'docs/v1.0.1.md']) {
+    const doc = await readFile(new URL('../' + path, import.meta.url), 'utf8');
+    assert.match(doc, /配布を一時停止/);
+    assert.match(doc, /v1\.0\.2 を開発中/);
+    assert.doesNotMatch(doc, /releases\/download\/v1\.0\.1/);
   }
 });

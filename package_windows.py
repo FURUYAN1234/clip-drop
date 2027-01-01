@@ -42,6 +42,18 @@ def runtime_licenses():
         yield f'licenses/{file.parent.name}/license.terms', file.read_bytes()
 
 
+def validate_layout(names):
+    names = set(names)
+    executables = {n for n in names if n.lower().endswith(
+        ('.exe', '.bat', '.cmd', '.com', '.ps1', '.vbs', '.scr', '.msi', '.lnk',
+        '.hta', '.wsf', '.jar', '.jse', '.vbe', '.wsh', '.pif', '.cpl'))}
+    if executables != {'CLIP Drop.exe', '_internal/node.exe'}:
+        raise ValueError('Unexpected Windows executables or missing direct entry point')
+    if any(n.lower() in {'active-version.txt', 'readme-update.txt'}
+           or n.lower().startswith('app-') for n in names):
+        raise ValueError('Legacy update layout is forbidden')
+
+
 def build_zip(app, archive, readme):
     entries = {
         path.relative_to(app).as_posix(): path.read_bytes()
@@ -52,8 +64,7 @@ def build_zip(app, archive, readme):
     entries.update(runtime_licenses())
     entries["LICENSE"] = (readme.parent/"LICENSE").read_bytes()
     entries['mcp/server.mjs'] = (readme.parent / 'mcp/server.mjs').read_bytes()
-    if 'CheckUpdate.exe' not in entries:
-        raise ValueError('Update helper missing')
+    validate_layout(entries)
     entries['README.md'] = readme.read_bytes()
     entries[MANUAL_NAME] = (readme.parent / 'docs' / MANUAL_NAME).read_bytes()
     for sample in SAMPLE_NAMES:
@@ -61,7 +72,7 @@ def build_zip(app, archive, readme):
     entries['SHA256SUMS.txt'] = ''.join(
         f'{digest(content)}  {name}\n' for name, content in sorted(entries.items())
     ).encode('utf-8')
-    with ZipFile(archive, 'w') as output:
+    with ZipFile(archive, 'x') as output:
         for name, content in sorted(entries.items()):
             member = ZipInfo(f'CLIP Drop/{name}', date_time=(1980, 1, 1, 0, 0, 0))
             output.writestr(member, content, compress_type=ZIP_DEFLATED, compresslevel=9)
@@ -84,7 +95,8 @@ def verify_zip(archive):
         )
         if {prefix + item for item in sums} | {manifest} != set(listed):
             raise ValueError('Manifest file set differs from ZIP')
-        required = {'LICENSE', 'CLIP Drop.exe', 'mcp/server.mjs', 'CheckUpdate.exe', 'README.md', MANUAL_NAME, *(f'samples/{name}' for name in SAMPLE_NAMES)}
+        required = {'LICENSE', 'CLIP Drop.exe', 'mcp/server.mjs', 'README.md', MANUAL_NAME, *(f'samples/{name}' for name in SAMPLE_NAMES)}
+        validate_layout(sums)
         if not required.issubset(sums):
             raise ValueError('Expected application files are missing')
         manual = package.read(prefix + MANUAL_NAME)
