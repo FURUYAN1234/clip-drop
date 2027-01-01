@@ -18,13 +18,17 @@
         <p class="edition">Windows 正式版</p>
         <h1 id="title">CLIP Drop</h1>
         <p>一枚になった漫画から、吹き出しだけを動かせます。OpenAIに接続してからPNGやスキャン画像をドロップし、絵・吹き出し・台詞を分け、Photoshopやクリスタで修正。TIFF、SVG、PSD、CLIPから保存形式を選べます。</p>
-        <a class="download" href="https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.0/CLIP-Drop-v1.0.0-win-x64.zip">Windows版をダウンロード</a>
-        <p class="version">v1.0.0 · Windows 64ビット</p>
+        <a class="download" href="https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.1/CLIP-Drop-v1.0.1-win-x64.zip">Windows版をダウンロード</a>
+        <p class="version">v1.0.1 · Windows 64ビット</p>
         <p><a href="docs/CLIP-Drop-manual.pdf">操作とAPI導入のマニュアル（PDF）</a></p>
       </div>
       <img src="assets/app-screen.png" alt="保存形式を選ぶ画面">
     </section>
     <section aria-labelledby="steps">
+      <h2>吹き出しを確かめてから、台詞を直す</h2>
+      <p>「事前診断・吹き出し確認」をオンにすると、送信前に範囲を追加・除外・分割できます。読み取り後は台詞と縦書き・横書きを確認します。オフなら従来通り自動で変換します。</p>
+      <img src="assets/review-text.png" alt="読み取った台詞と縦書きの向きを確認している画面">
+      <p>A4・600dpi（4,961×7,016px）の原稿は４形式で原寸を保てます。保存後は「差分を見る」で、消えた黒線を赤、増えた黒線を青、その他の色の違いを黄で確認できます。</p>
       <h2 id="steps">あの吹き出しを、少し左へ。</h2>
       <img src="assets/balloons.png" alt="元の絵、吹き出しを消した絵、位置を変えた絵">
       <p>中央はOpenAIで補完した背景、右はSVGの吹き出しを１個動かした例です。描き足した絵と読み取った台詞は原稿に合わせて直してください。</p>
@@ -36,7 +40,7 @@
       </ol>
       <p>SVG・PSD・CLIPを含む変換では、候補画像と背景補完用のページが外部に送信され、API利用料がかかります。TIFFだけ、または既存の.clip変換では原稿を送りませんが、接続は必要です。<a href="https://github.com/FURUYAN1234/clip-drop/blob/main/docs/api-setup-ja.md">料金と接続手順</a></p>
       <img src="assets/steps.png" loading="lazy" alt="候補を抽出し、OpenAIで台詞を判定し、必要な背景を補完して保存する">
-      <p>TIFFは原寸の統合画像。レイヤーは3,200万画素、CLIPを含む場合は1,600万画素までに縮小します。小さい文字、開いた輪郭、黒い吹き出しは見落とすことがあります。コマ枠は絵に残ります。</p>
+      <p>TIFFは原寸の統合画像。レイヤー付きの出力は4,000万画素まで、CLIPを含むときは長辺8,192pxまで。上限を超えると縮小します。小さい文字、開いた輪郭、黒い吹き出しは見落とすことがあります。コマ枠は絵に残ります。</p>
       <h2>MCPで画像を変換する</h2>
       <p>画面を起動してOpenAIに接続したあと、「MCP接続」を押します。stdioの command は node、args は展開先の mcp/server.mjs と --folder、専用フォルダーの絶対パスです。５分以内に同じAIから clip_drop_status を呼び、接続を確認します。clip_drop_convert にはフォルダー直下の画像ファイル名と formats を渡します。アプリで送信を許可すると変換が始まり、終わったら status で結果を見ます。「MCP切断」で解除します。キーはMCPに渡しません。</p>
       <h2>ペン線を直す。黒ベタを残す。</h2>
@@ -51,10 +55,10 @@
     <section aria-labelledby="test">
       <h2 id="test">線画原稿での検証</h2>
       <img src="assets/comparison.png" loading="lazy" alt="クリスタの原稿、書き出したSVG、Photoshop用のPSDを並べた検証画像">
-      <p>検証原稿３点はWindows版の app-1.0.0/samples に同梱しています。</p>
+      <p>検証原稿３点はWindows版の app-1.0.1/samples に同梱しています。</p>
       <p><a href="https://youtu.be/eiG-JdE_9UU">吹き出しの分離とペン線のベクター変換を動画で見る</a> · <a href="https://note.com/happy_duck780/n/n8a38199a75db">紹介記事と変換の仕組み</a></p>
     </section>
   </main>
-  <footer><a href="https://github.com/FURUYAN1234/clip-drop">ソースコードと関連アプリ</a></footer>
+  <footer><a href="https://github.com/FURUYAN1234/clip-drop/blob/main/LICENSE">本体のMITライセンス</a> ・ <a href="https://github.com/FURUYAN1234/clip-drop">ソースコードと関連アプリ</a></footer>
 </body>
 </html>
