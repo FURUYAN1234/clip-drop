@@ -1,24 +1,32 @@
 # Separating flattened manga and measuring two vector representations
 
-CLIP Drop v1.0.0 · Stable release · December 31, 2026
+CLIP Drop v1.0.1 · Stable release · January 1, 2027
 
 ## Method
 
-A Windows port of [STEP4](https://github.com/FURUYAN1234/nano-banana-pro/tree/eb5c26fe) separates artwork, balloon bodies, printed lettering and hidden editable text. TIFF preserves a flat, orientation-corrected 8-bit page at source dimensions. SVG, PSD and CLIP use a working image capped at 32 MP or 16 MP if CLIP is selected. Conversion in the product requires an OpenAI connection. TIFF-only export and existing .clip conversion do not send artwork. They still require the connection. The existing .clip input path is documented below.
+A Windows port of [STEP4](https://github.com/FURUYAN1234/nano-banana-pro/tree/eb5c26fe) separates artwork, balloon bodies, printed lettering and hidden editable text. TIFF preserves a flat, orientation-corrected 8-bit page at source dimensions. Inputs are limited to 512 MiB, 16,384 px on the longest side, 105 MP, and up to 100 pages for multi-page TIFF. In v1.0.1, SVG, PSD and CLIP use a working image capped at 40 MP (longest side 16,384 px for SVG/PSD, and 8,192 px per side when CLIP is selected; raised from 32 MP and 16 MP with CLIP in v1.0.0). An A4 page at 600 dpi (4,961 × 7,016 px) fits at full size even with CLIP selected. CLIP output allows up to 32 balloons, 80 MP total record pixels (page plus twice the balloon regions), and up to 128 candidates. Conversion in the product requires an OpenAI connection. TIFF-only export and existing .clip conversion do not send artwork. They still require the connection. The existing .clip input path is documented below.
 
-Transparent areas are composited over white for analysis. Connected components across luminance thresholds and a gap-closing pass identify candidates. Erosion isolates seeds on either side of a narrow neck. Flood filling restores the original interiors. Geometry remains local. OpenAI receives sheets of up to 12 crops. The model returns IDs, text and direction. The mask limits compositing of generated background pixels. Unmasked pixels are checked against the working image.
+Transparent areas are composited over white for analysis. Connected components across luminance thresholds and a gap-closing pass identify candidates. Erosion isolates seeds on either side of a narrow neck. Flood filling restores the original interiors. Geometry remains local. OpenAI receives sheets of up to 12 crops. The model returns IDs, text and direction. The mask limits compositing of generated background pixels. Unmasked pixels are checked against the working image in 256 px horizontal bands.
+
+Input DPI between 72 and 1,200 is preserved (otherwise defaulting to 600 dpi), scaled proportionally if layered output is downscaled (while TIFF keeps original dimensions and DPI), and written to TIFF, SVG (physical inch dimensions and `data-dpi`), PSD, and CLIP. To bound memory on large pages, detection analyzes a downscaled copy above 32 MP (16 MP when CLIP is selected) before mapping masks back to original pixels to refine rims and glyphs. Pen-stroke extraction above 16 MP processes horizontal bands at least 256 px tall with 96 px overlap, clipping strokes to half-open strips and joining only mutually unambiguous endpoints. Pen-stroke SVG output (`ink.xml`) stops above 96 MiB and asks the user to split pages.
+
+Enabling the optional “事前診断・吹き出し確認” checkbox (GUI only; not used by MCP) inserts three local checkpoints: a preflight check before upload/conversion showing dimensions, scaling, estimated image buffer memory (11 bytes/px layered or 4 bytes/px TIFF-only, noting separate working memory) and available Windows RAM; a pre-upload region editor (exclude/reinstate including heuristic-rejected candidates, add/move/resize manual regions up to 8 MP, left-right/top-bottom split, vertical/horizontal toggle, up to 128 regions); and a post-recognition dialogue editor (up to 400 characters, 24 lines, no blank internal lines, vertical/horizontal toggle). Canceling or excluding all regions avoids sending artwork to OpenAI. Confirmed dialogue edits update editable text layers and `dialogue-recovery.json`.
+
+After saving, each layered output (CLIP, PSD, and SVG rendered on its original pixel grid) is compared against the working image in 256 px bands to compute ink IoU (luminance below 128), changed pixels, and lost/added ink, writing `*.diff.png` (red = lost ink, blue = added ink, yellow = other color differences) and recording scores in `report.json`. Results can be inspected in the app via “差分を見る”.
 
 The OpenAI models are gpt-6-luna and gpt-image-2.6-sunburst. [API setup and data flow](api-setup-en.md)
 
 ## Measurements
 
-On a [2240 by 3168 page](https://github.com/FURUYAN1234/nano-banana-pro/blob/eb5c26fe/docs/assets/furu-manga-production/page-1.png), the converter separated 14 balloons including two touching ones. Readback found 14 editable type layers in each of PSD and CLIP. One type layer was edited in Photoshop 2026 and the page was displayed in CLIP STUDIO PAINT EX 4.1.4. This single page is not a population estimate. Old color printing, small lettering, signs and overlaps can lead to missed or extra regions. Check transcription, reconstructed background and rim artifacts.
+The empirical checks, tables, figures and [recorded data](vector-evidence.json) below are v1.0.0 measurements. CLIP Drop v1.0.1 was not re-verified on an actual CLIP STUDIO PAINT EX 4.1.4 installation; do not read these v1.0.0 records as new v1.0.1 EX 4.1.4 measurements.
 
-The following counts are detector experiments, not a product procedure. On-device selection returned 14 regions at each of six heights (1200, 1600, 2000, 2600, 3168 and 4600 pixels). On the full-size scans of [Krazy Kat](https://commons.wikimedia.org/wiki/File:Krazy_Kat_1916-07-09.jpg) and [Little Nemo](https://commons.wikimedia.org/wiki/File:Little_Nemo_1905-10-15.jpg), on-device selection retained 1 of 24 and 3 of 32 candidates. Small balloons were missed. Selection counts are not accuracy scores.
+In v1.0.0, on a [2240 by 3168 page](https://github.com/FURUYAN1234/nano-banana-pro/blob/eb5c26fe/docs/assets/furu-manga-production/page-1.png), the converter separated 14 balloons including two touching ones. Readback found 14 editable type layers in each of PSD and CLIP. One type layer was edited in Photoshop 2026 and the page was displayed in CLIP STUDIO PAINT EX 4.1.4. This single page is not a population estimate. Old color printing, small lettering, signs and overlaps can lead to missed or extra regions. Check transcription, reconstructed background and rim artifacts.
+
+The following counts are v1.0.0 detector experiments, not a product procedure. On-device selection returned 14 regions at each of six heights (1200, 1600, 2000, 2600, 3168 and 4600 pixels). On the full-size scans of [Krazy Kat](https://commons.wikimedia.org/wiki/File:Krazy_Kat_1916-07-09.jpg) and [Little Nemo](https://commons.wikimedia.org/wiki/File:Little_Nemo_1905-10-15.jpg), on-device selection retained 1 of 24 and 3 of 32 candidates. Small balloons were missed. Selection counts are not accuracy scores.
 
 ![Original image, estimated background and moved SVG balloon](../assets/balloons.png)
 
-We compared two renderings on three crops using the same centerlines and opacity. The control draws strokes at the median calibrated width in each crop. The fitted rendering fills an outline defined by the local calibrated widths. This comparison includes both width and rendering method. Rasterize at original size. Threshold luminance below 128, then divide the intersection of dark pixels by their union.
+In v1.0.0, we compared two renderings on three crops using the same centerlines and opacity. The control draws strokes at the median calibrated width in each crop. The fitted rendering fills an outline defined by the local calibrated widths. This comparison includes both width and rendering method. Rasterize at original size. Threshold luminance below 128, then divide the intersection of dark pixels by their union.
 
 |Crop|Fixed width|Fitted|Outline only|
 |---|---:|---:|---:|
@@ -32,11 +40,15 @@ Calculated directly from the pixel counts and rounded at the end, the fitted str
 
 ![Source, fixed, fitted and outline images for crop A](../assets/strokes.png)
 
-Run python scripts/measure_ink.py page-1.png build/ink from the repository root. [Recorded data](vector-evidence.json) include crop bounds, median width, precision, recall and distance metrics. The new launcher selects stable releases only. 更新を確認 looks for a newer stable release and can apply it if chosen. The change takes effect on the next launch.
+Run python scripts/measure_ink.py page-1.png build/ink from the repository root. [Recorded data](vector-evidence.json) include crop bounds, median width, precision, recall and distance metrics.
+
+For v1.0.1 additions—40 MP / 8,192 px limits, A4 600 dpi (4,961 × 7,016 px) roundtrip, banded stroke extraction and seam joining, preflight/region/dialogue review and cancel safety, and diff/IoU reporting—behavior is verified by local automated tests (`test_print_page.py`, `test_region_editor.py`, `test_review_safety.py`), without new CLIP STUDIO PAINT EX 4.1.4 machine verification.
+
+The new launcher selects stable releases only. 更新を確認 looks for a newer stable release and can apply it if chosen. The change takes effect on the next launch.
 
 ## Layer-wise CLIP conversion and a line-art evaluation
 
-Each of five conversion runs with v1.0.0 gave the same ink intersection and union counts. Vector yielded 30,164 and 32,719, raster 29,345 and 31,070, and mixed 37,361 and 39,705. The Windows package includes vector.clip, raster.clip and mixed.clip in app-1.0.0/samples. The following measurements concern saved .clip projects. The flattened-page benchmark above evaluates a separate conversion path.
+Each of five conversion runs with v1.0.0 gave the same ink intersection and union counts. Vector yielded 30,164 and 32,719, raster 29,345 and 31,070, and mixed 37,361 and 39,705. The Windows package includes vector.clip, raster.clip and mixed.clip in app-1.0.1/samples (app-1.0.0/samples in v1.0.0). The following measurements concern saved .clip projects. The flattened-page benchmark above evaluates a separate conversion path.
 
 ## Abstract
 
@@ -54,11 +66,15 @@ The converter uses stored cubic controls when available and approximates spline 
 
 For raster layers, the converter decodes the portion within the canvas. When the minimum and maximum alpha are 0 and 255, it thresholds antialiased edges using $M(x,y)=\mathbf{1}[\alpha(x,y)\ge128]$. VTracer fits closed paths to the resulting outlines and color regions. SVG layer groups record the route.
 
-The PSD stores raster layers and rendered vector layers as pixels. When the CLIP file contains a full-size composite, that composite supplies the PNG and the merged PSD image. Otherwise the application composites the decoded PSD layers.
+The PSD stores raster layers and rendered vector layers as pixels. When the CLIP file contains a full-size composite, that composite supplies the PNG and the merged PSD image. Otherwise the application composites the decoded PSD layers. Resolution (DPI) is preserved in the exported PNG and conversion memo (`.txt`).
+
+In v1.0.1, stroke parsing separates approximations (averaged width/opacity, spline-to-cubic Bezier) from structural omissions (unsupported stroke or curve records and unreadable stroke blocks). Supported strokes remain intact under `data-route="native"`. When omissions exist, the converter first diffs stored layer pixels (if present) against rendered native strokes (premultiplied RGBA diff > 32, connected components of at least 4 pixels outside a 3 px halo or non-adjacent) and adds a separate supplement layer `<name>（未対応ストローク補完）` to SVG (`data-route="supplement"`, preferring VTracer paths and embedding PNG only if tracing yields 0 paths) and PSD. If a visible omitted layer lacks stored layer pixels, it diffs the saved full-size composite against the pre-supplement PSD composite in 256 px bands (suppressed if visible adjustment/filter layers alter more than 25% of the canvas) and adds a separate `未対応ストローク補完` layer to SVG and PSD. If neither layer pixels nor a full-size composite is available—or the omitted layer is hidden without pixels—no supplement is fabricated and a priority warning is written to the memo and summary. Estimated supplements also emit a warning advising diff review.
+
+When a full-size saved composite exists, v1.0.1 renders the exported SVG and composites the saved PSD to compare both against the full-size preview, recording ink IoU (or N/A when no ink is present) and changed pixels in the conversion memo and summary and writing `*.svg.diff.png` and `*.psd.diff.png`.
 
 ## Evaluation
 
-All three projects are 1,600 × 1,200 pixels. We thresholded the reference composite and rendered SVG at luminance below 128 to obtain ink masks $A$ and $B$, then calculated $J=|A\cap B|/|A\cup B|$.
+All three projects are 1,600 × 1,200 pixels. In v1.0.0, we thresholded the reference composite and rendered SVG at luminance below 128 to obtain ink masks $A$ and $B$, then calculated $J=|A\cap B|/|A\cup B|$.
 
 | Project | SVG conversion route | Ink IoU | Different RGBA pixels in PNG |
 | --- | --- | ---: | ---: |
@@ -66,11 +82,13 @@ All three projects are 1,600 × 1,200 pixels. We thresholded the reference compo
 | Raster | Outline trace | 94.4% | 0 |
 | Mixed | Outline trace and stored strokes | 94.1% | 0 |
 
-We reimported the mixed SVG into Clip Studio Paint and selected control points from both routes. We also opened the vector sample’s exported PSD in Photoshop 2026 and verified separate artwork and paper layers.
+In v1.0.0, we reimported the mixed SVG into Clip Studio Paint and selected control points from both routes. We also opened the vector sample’s exported PSD in Photoshop 2026 and verified separate artwork and paper layers.
+
+The table and Clip Studio Paint EX 4.1.4 / Photoshop 2026 checks above are historical v1.0.0 measurements; v1.0.1 was not re-verified on Clip Studio Paint EX 4.1.4. The v1.0.1 partial-vector estimation, non-fabrication guards, 40 MP limit, DPI preservation, and diff scoring are covered by automated regression tests (`test_partial_vectors.py`, `test_converter.py`, `test_review_safety.py`) using copies of `vector.clip` and `mixed.clip`.
 
 ## Scope
 
-These measurements describe three line-art fixtures. Compatibility is limited for variable width, Clip Studio brush rendering, adjustment layers, masks, and other application-specific editing features. The .clip reader accepts still projects of up to 24 million pixels and 250 layers on 64-bit Windows. It exports SVG for import into Illustrator.
+These measurements describe three line-art fixtures measured in v1.0.0. Compatibility is limited for variable width, Clip Studio brush rendering, adjustment layers, masks, and other application-specific editing features. Estimated supplements for unsupported vector strokes depend on stored layer pixels or a full-size composite and should be verified with the diff images and conversion memo. In v1.0.1, the .clip reader accepts still projects of up to 40 million pixels, 16,000 px on the longest side, and 250 layers (nesting depth up to 30) on 64-bit Windows (up from 24 million pixels in v1.0.0). It exports SVG for import into Illustrator.
 
 ## References
 

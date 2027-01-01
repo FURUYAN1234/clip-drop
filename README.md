@@ -1,14 +1,14 @@
-# CLIP Drop v1.0.0 ｜ Separate speech balloons and text from flattened manga / 統合した漫画から吹き出しと台詞を分離
+# CLIP Drop v1.0.1 ｜ Separate speech balloons and text from flattened manga / 統合した漫画から吹き出しと台詞を分離
 
 **Move balloons and edit dialogue on a flattened page.** The Windows release accepts scans and PNGs with panel borders. You do not need the original project or script. It works best with white balloons. Connect to OpenAI before converting. / **絵と台詞が一枚になった原稿でも、吹き出しを動かし、文字を打ち直せます。** Windows用の正式版です。コマ枠が入ったPNGやスキャン画像も、元の制作データや台本なしで扱えます。白地の吹き出しが主な対象です。変換の前にOpenAIへの接続が必要です。
 
 Drop flattened manga pages to separate speech balloons, lettering and art. Choose TIFF, SVG, PSD and CLIP independently. Connect OpenAI before converting. Existing .clip conversion still writes SVG, PSD and PNG on this computer after that connection. MCP can queue image conversion after you confirm sending in the app. / 統合した漫画をドロップすると、吹き出し・文字・絵を分離します。TIFF・SVG・PSD・CLIPを個別に選べます。OpenAI接続後も既存の.clipはPC内でSVG・PSD・PNGに変換します。MCPからの画像変換はアプリ内で送信を許可すると始まります。
 
-[**Download the Windows ZIP / Windows版ZIPをダウンロード**](https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.0/CLIP-Drop-v1.0.0-win-x64.zip) ・ [User and API guide (PDF) / 操作・API導入マニュアル（PDF）](https://furuyan1234.github.io/clip-drop/docs/CLIP-Drop-manual.pdf) ・ [Release notes / 正式版の更新内容](docs/v1.0.0.md)
+[**Download the Windows ZIP / Windows版ZIPをダウンロード**](https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.1/CLIP-Drop-v1.0.1-win-x64.zip) ・ [User and API guide (PDF) / 操作・API導入マニュアル（PDF）](https://furuyan1234.github.io/clip-drop/docs/CLIP-Drop-manual.pdf) ・ [Release notes / 正式版の更新内容](docs/v1.0.1.md)
 
-> **Source changes in v1.0.1 / ソース版 v1.0.1 の変更点**
+> **New in v1.0.1 / v1.0.1 の変更点**
 >
-> The download above is v1.0.0. The features below are in the source tree and require an OpenAI connection. / 上の配布ZIPはv1.0.0です。以下はソース版の機能です。利用にはOpenAIへの接続が必要です。
+> The Windows ZIP includes these features. Connect to OpenAI first. Review is optional and is off by default. / Windows版ZIPに次の機能を追加しました。OpenAIに接続して使います。確認画面は必要なときだけオンにできます。
 >
 > - **Review before sending / 送信前の確認** — Enable “事前診断・吹き出し確認” to check dimensions, estimate image buffer memory and edit detected regions before uploading. After recognition, correct the dialogue and writing direction before export. Edits affect the editable text layer. / 「事前診断・吹き出し確認」をオンにすると、送信前に寸法と画像用メモリの目安を確認し、吹き出し領域を修正できます。読み取り後に台詞や縦書き・横書きを直すと、編集用の文字レイヤーに反映されます。
 > - **Print sizes / 印刷サイズ** — Layered image exports support up to 40 million pixels. With CLIP selected, each side must also fit within 8,192 px. An A4 page at 600 dpi (4,961 × 7,016 px) fits at full size. / レイヤー付きの画像出力は4,000万画素まで、CLIPを含む場合は長辺8,192pxまでです。A4・600dpi（4,961 × 7,016px）なら原寸を保てます。
@@ -22,12 +22,16 @@ Drop flattened manga pages to separate speech balloons, lettering and art. Choos
 [How vector conversion works at 1:44 / 1分44秒からベクター変換の仕組みを見る](https://youtu.be/eiG-JdE_9UU?t=104) ・ [Move one hair stroke at 2:59 / 2分59秒から髪の線を一本だけ動かす](https://youtu.be/eiG-JdE_9UU?t=179)
 
 <p>
-  <a href="https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.0/CLIP-Drop-v1.0.0-win-x64.zip"><img src="assets/buttons/download-stable.svg" alt="Windows ZIP (v1.0.0) / Windows版 ZIP（v1.0.0）" width="260"></a>
+  <a href="https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.1/CLIP-Drop-v1.0.1-win-x64.zip"><img src="assets/buttons/download-stable.svg" alt="Windows ZIP (v1.0.1) / Windows版 ZIP（v1.0.1）" width="260"></a>
   <a href="https://furuyan1234.github.io/clip-drop/docs/CLIP-Drop-manual.pdf"><img src="assets/buttons/get-manual-pdf.png" alt="User and API guide (PDF) / 操作とAPI導入マニュアル（PDF）" width="260"></a>
   <a href="https://note.com/happy_duck780/n/n8a38199a75db"><img src="assets/buttons/read-note.png" alt="Read the introduction on note / noteで紹介記事を読む" width="260"></a>
 </p>
 
-[Download Windows ZIP / Windows版ZIP](https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.0/CLIP-Drop-v1.0.0-win-x64.zip) · [Open the PDF guide / PDFマニュアル](https://furuyan1234.github.io/clip-drop/docs/CLIP-Drop-manual.pdf) · [Read the introduction on note / noteで紹介記事を読む](https://note.com/happy_duck780/n/n8a38199a75db)
+[Download Windows ZIP / Windows版ZIP](https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.1/CLIP-Drop-v1.0.1-win-x64.zip) · [Open the PDF guide / PDFマニュアル](https://furuyan1234.github.io/clip-drop/docs/CLIP-Drop-manual.pdf) · [Read the introduction on note / noteで紹介記事を読む](https://note.com/happy_duck780/n/n8a38199a75db)
+
+![Check balloon regions before uploading / API送信前に吹き出しの範囲を確認](assets/review-regions.png)
+
+[Correct the dialogue / 台詞を校正する](assets/review-text.png) · [Compare the exported page / 書き出した原稿との差分を見る](assets/review-diff.png)
 
 ### Which format should I choose? / どの形式を選ぶ？
 
@@ -47,7 +51,7 @@ Drop flattened manga pages to separate speech balloons, lettering and art. Choos
 
 ![The Windows release with output format checkboxes / 正式版のWindows画面と保存形式のチェック欄](assets/app-screen.png)
 
-**Release inputs** include PNG, JPEG/JFIF, TIFF, GIF, WebP, BMP, AVIF, HEIC/HEIF and flattened PSD previews. Animations use the first frame and TIFF supports up to 100 pages. Limits are 512 MiB, 16,384 px on the longest side and 105 MP. In v1.0.0, layered exports are scaled to 32 MP, or 16 MP and 8,192 px per side with CLIP selected. CLIP allows 32 balloons. TIFF output is 8-bit. Convert 12-bit, inverted 16-bit and 32-bit integer or floating-point TIFFs to 8-bit first. Keep your originals. / **v1.0.0の入力**　PNG、JPEG／JFIF、TIFF、GIF、WebP、BMP、AVIF、HEIC／HEIF、PSDの合成画像。アニメは先頭のみ、複数ページTIFFは100ページまで。512MiB、長辺16,384px、1億500万画素が上限。レイヤー形式は3,200万画素、CLIPを含むときは長辺8,192px・1,600万画素以内に縮小します。CLIPの吹き出しは32個までです。TIFFは８ビット出力です。12ビット、白黒反転16ビット、32ビット整数・浮動小数点などの特殊なTIFFは８ビットへ変換してから投入してください。元ファイルは保管してください。
+**Release inputs** include PNG, JPEG/JFIF, TIFF, GIF, WebP, BMP, AVIF, HEIC/HEIF and flattened PSD previews. Animations use the first frame and TIFF supports up to 100 pages. Limits are 512 MiB, 16,384 px on the longest side and 105 MP. Layered exports are scaled to fit 40 MP and, with CLIP selected, 8,192 px per side. CLIP allows 32 balloons. TIFF output is 8-bit. Convert 12-bit, inverted 16-bit and 32-bit integer or floating-point TIFFs to 8-bit first. Keep your originals. / **v1.0.1の入力**　PNG、JPEG／JFIF、TIFF、GIF、WebP、BMP、AVIF、HEIC／HEIF、PSDの合成画像。アニメは先頭のみ、複数ページTIFFは100ページまで。512MiB、長辺16,384px、1億500万画素が上限。レイヤー形式は4,000万画素まで、CLIPを含むときは長辺8,192pxまでです。上限を超えると縮小します。CLIPの吹き出しは32個までです。TIFFは８ビット出力です。12ビット、白黒反転16ビット、32ビット整数・浮動小数点などの特殊なTIFFは８ビットへ変換してから投入してください。元ファイルは保管してください。
 
 ### Connect to OpenAI / OpenAIへの接続
 
@@ -67,11 +71,11 @@ Keep the desktop app open alongside the stdio MCP server. MCP supports OpenAI se
 ```json
 {
   "command": "node",
-  "args": ["C:/Tools/CLIP Drop/app-1.0.0/mcp/server.mjs", "--folder", "C:/Manga"]
+  "args": ["C:/Tools/CLIP Drop/app-1.0.1/mcp/server.mjs", "--folder", "C:/Manga"]
 }
 ```
 
-Set `command` to Node.js 22 or later, or use the bundled `C:/Tools/CLIP Drop/app-1.0.0/_internal/node.exe`. Set `--folder` to the existing folder containing your images. / `command` は Node.js 22以降の `node`、または同梱の `C:/Tools/CLIP Drop/app-1.0.0/_internal/node.exe` です。`--folder` には、変換する画像を置く既存フォルダーを指定します。
+Set `command` to Node.js 22 or later, or use the bundled `C:/Tools/CLIP Drop/app-1.0.1/_internal/node.exe`. Set `--folder` to the existing folder containing your images. / `command` は Node.js 22以降の `node`、または同梱の `C:/Tools/CLIP Drop/app-1.0.1/_internal/node.exe` です。`--folder` には、変換する画像を置く既存フォルダーを指定します。
 
 3. Choose Connect MCP in the CLIP Drop window. / CLIP Dropの画面で「MCP接続」を押します。
 4. Within five minutes, call `clip_drop_status` without arguments from the same AI client and confirm the connection. / ５分以内に、同じAIから引数なしで `clip_drop_status` を呼び、接続済みであることを確認します。
@@ -81,9 +85,9 @@ Set `command` to Node.js 22 or later, or use the bundled `C:/Tools/CLIP Drop/app
 
 The status tool returns the connection state, conversion state and latest result. The converter accepts filenames only, within the configured folder. / `clip_drop_status` は接続状態、変換状態、直近の結果を返します。フォルダー外のパスや、ファイル名以外の指定は受け付けません。
 
-The server selects the active version at startup. Restart MCP in the client after updating. Before removing an old installation folder, replace `app-1.0.0` in your configuration with the new directory name. / 登録したサーバーは起動時に有効な版を読みます。更新後はAI側でMCPを再起動してください。登録済みのフォルダーを削除する場合は、先に設定の app-1.0.0 を新しいフォルダー名に変えます。
+The server selects the active version at startup. Restart MCP in the client after updating. Before removing an old installation folder, replace `app-1.0.1` in your configuration with the new directory name. / 登録したサーバーは起動時に有効な版を読みます。更新後はAI側でMCPを再起動してください。登録済みのフォルダーを削除する場合は、先に設定の app-1.0.1 を新しいフォルダー名に変えます。
 
-### What we tested / 変換精度をどこまで確認したか
+### Tests and examples from v1.0.0 / v1.0.0での変換精度と作例
 
 Region detection, vectorization and PSD/CLIP export come from STEP4 in Super FURU AI 4-koma System. Multiple brightness thresholds locate white interiors. Two distinct cores can separate balloons joined by a narrow bridge. Background edits are applied only inside selected masks. Pixels outside are checked against the input. / [STEP4 in Super FURU AI 4-koma System / Super FURU AI 4-koma SystemのSTEP4](https://github.com/FURUYAN1234/nano-banana-pro/tree/eb5c26fe)から、領域検出、ベクター化、PSD・CLIP出力を移植しました。明るさを変えて白い領域を探し、細くつながった吹き出しは内部に二つの起点があれば分割します。OpenAIの背景編集は選択領域の内側だけに合成し、外の画素を照合します。
 
@@ -116,7 +120,7 @@ Only the visible shape survives in the image. Pen pressure and drawing order can
 
 ### How does a fixed width change the same stroke? / 同じ線を一定の幅で描くと、どこが変わるか
 
-Both renderings use the same centerlines and opacity. The fixed-width version uses the median corrected width for each region. The variable-width version fills a contour built from local corrected widths. The scores reflect both the widths and the rendering methods. / 下の比較では、同じ中心線と濃さを使いました。固定幅はその領域に書き出した補正後の線幅の中央値で線を引き、可変幅は場所ごとの補正後の太さに合わせて輪郭を作り、内側を塗っています。数値は描画方法を含む２通りの結果です。
+The v1.0.0 comparison uses the same centerlines and opacity. The fixed-width version uses the median corrected width for each region. The variable-width version fills a contour built from local corrected widths. The scores reflect both the widths and the rendering methods. / 下のv1.0.0での比較では、同じ中心線と濃さを使いました。固定幅はその領域に書き出した補正後の線幅の中央値で線を引き、可変幅は場所ごとの補正後の太さに合わせて輪郭を作り、内側を塗っています。数値は描画方法を含む２通りの結果です。
 
 ![The same area in the original, fixed-width, variable-width and outline renderings / 同じ場所を原稿・固定幅・可変幅・輪郭の順に比較](assets/strokes.png)
 
@@ -144,7 +148,7 @@ To pause automatic checks, create an empty file named `disable-auto-update.txt` 
 
 After connecting to OpenAI, drop a .clip file for local conversion. The project stays on your computer. All four files below are written to a new folder next to the original regardless of the image checkboxes. Clip Studio Paint is optional. / OpenAIに接続してから .clip をドロップすると、このPCで変換します。原稿を外部に送信することはありません。画像入力のチェック欄にかかわらず、SVG・PSD・PNGと変換レポートを原稿の隣の新しいフォルダーに保存します。クリスタが入っていないWindows PCでも使えます。
 
-The Windows ZIP includes three test projects in `app-1.0.0/samples`. Drop **mixed.clip** to compare vector and raster lines in one drawing. Choose **マニュアル取得** to open the bundled PDF. / Windows版ZIPの `app-1.0.0/samples` に検証原稿が３点あります。**mixed.clip** をドロップすると、同じ絵の中でベクターとラスターの違いを確かめられます。「マニュアル取得」で同梱PDFを開けます。
+The Windows ZIP includes three test projects in `app-1.0.1/samples`. Drop **mixed.clip** to compare vector and raster lines in one drawing. Choose **マニュアル取得** to open the bundled PDF. / Windows版ZIPの `app-1.0.1/samples` に検証原稿が３点あります。**mixed.clip** をドロップすると、同じ絵の中でベクターとラスターの違いを確かめられます。「マニュアル取得」で同梱PDFを開けます。
 
 ### Output files / .clipからの出力
 
@@ -187,7 +191,7 @@ In the mixed sample the PSD retained the paper, raster line art and rendered vec
 
 ### Limits on .clip input / .clip入力の制約
 
-CLIP Drop v1.0.0 accepts still .clip files within 24 million pixels and 250 layers. CLIP-specific brush texture, live effects, masks, text, frame borders, and animation have limited interchange. / v1.0.0の.clip入力は2,400万画素・250レイヤー以内の静止画が対象です。クリスタ固有のブラシ、効果、マスク、テキスト、コマ枠、アニメーションの編集互換には制限があります。
+CLIP Drop v1.0.1 accepts still .clip files up to 40 million pixels, 16,000 px per side and 250 layers. CLIP-specific brush texture, live effects, masks, text, frame borders, and animation have limited interchange. / v1.0.1の.clip入力は4,000万画素・長辺16,000px・250レイヤー以内の静止画が対象です。クリスタ固有のブラシ、効果、マスク、テキスト、コマ枠、アニメーションの編集互換には制限があります。
 
 Illustrator can open the SVG. You can save as AI in Illustrator after opening the SVG. Converting a .clip creates SVG, PSD and PNG. / SVGをIllustratorで開いたあと、Illustratorから .ai として保存できます。.clip原稿からはSVG・PSD・PNGを書き出します。
 
@@ -195,11 +199,11 @@ The following notes describe reading existing .clip files. Image input also crea
 
 ## How CLIP Drop handles files and how that relates to the Celsys EULA / CLIPファイルの扱いとセルシスの使用許諾契約
 
-**What v1.0.0 does.** CLIP Drop is an unofficial Windows tool. It reads the saved `.clip` file on the user's computer, leaves the original intact, and creates SVG, PSD, PNG and a conversion report in a separate folder. The conversion runs entirely on the user's computer, independently of the Celsys application, libraries and license authentication. / **v1.0.0の動作。** CLIP Dropは非公式のWindows用ツールです。PC上の `.clip` を読み取り、原稿をそのまま残して、SVG・PSD・PNGと変換レポートを別フォルダーに保存します。変換はユーザーのPC内で完結し、セルシスのアプリ本体・ライブラリ・ライセンス認証から独立しています。 [Conversion code / 変換処理](https://github.com/FURUYAN1234/clip-drop/blob/v1.0.0/conversion.py) · [Vector reader / ベクター線の読み取り](https://github.com/FURUYAN1234/clip-drop/blob/v1.0.0/clip_vectors.py)
+**What v1.0.1 does.** CLIP Drop is an unofficial Windows tool. It reads the saved `.clip` file on the user's computer, leaves the original intact, and creates SVG, PSD, PNG and a conversion report in a separate folder. The conversion runs entirely on the user's computer, independently of the Celsys application, libraries and license authentication. / **v1.0.1の動作。** CLIP Dropは非公式のWindows用ツールです。PC上の `.clip` を読み取り、原稿をそのまま残して、SVG・PSD・PNGと変換レポートを別フォルダーに保存します。変換はユーザーのPC内で完結し、セルシスのアプリ本体・ライブラリ・ライセンス認証から独立しています。 [Conversion code / 変換処理](https://github.com/FURUYAN1234/clip-drop/blob/v1.0.1/conversion.py) · [Vector reader / ベクター線の読み取り](https://github.com/FURUYAN1234/clip-drop/blob/v1.0.1/clip_vectors.py)
 
-**Third-party libraries in v1.0.0.** CLIP Drop uses clipparse 0.2.0 to read layers and pixels from saved `.clip` files. The clipparse maintainers describe their format analysis as based on saved files. CLIP Drop uses the library's read API and creates a separate PSD with psdparse 0.13.0. / **v1.0.0で使う第三者ライブラリ。** 保存済みの `.clip` からレイヤーと画素を読む処理にclipparse 0.2.0を使います。clipparseの作者は、実際の保存ファイルを調べて形式を解析したと説明しています。CLIP Dropが呼ぶのは読み取り用のAPIで、PSDはpsdparse 0.13.0を使って別ファイルとして作成します。 [clipparse 0.2.0](https://pypi.org/project/clipparse/0.2.0/) · [psdparse 0.13.0](https://pypi.org/project/psdparse/0.13.0/) · [Conversion code / 変換コード](https://github.com/FURUYAN1234/clip-drop/blob/v1.0.0/conversion.py)
+**Third-party libraries in v1.0.1.** CLIP Drop uses clipparse 0.2.0 to read layers and pixels from saved `.clip` files. The clipparse maintainers describe their format analysis as based on saved files. CLIP Drop uses the library's read API and creates a separate PSD with psdparse 0.13.0. / **v1.0.1で使う第三者ライブラリ。** 保存済みの `.clip` からレイヤーと画素を読む処理にclipparse 0.2.0を使います。clipparseの作者は、実際の保存ファイルを調べて形式を解析したと説明しています。CLIP Dropが呼ぶのは読み取り用のAPIで、PSDはpsdparse 0.13.0を使って別ファイルとして作成します。 [clipparse 0.2.0](https://pypi.org/project/clipparse/0.2.0/) · [psdparse 0.13.0](https://pypi.org/project/psdparse/0.13.0/) · [Conversion code / 変換コード](https://github.com/FURUYAN1234/clip-drop/blob/v1.0.1/conversion.py)
 
-**Vector stroke reader.** CLIP Drop's Python reader uses the public clipfile-rs documentation to interpret the saved stroke data. The Windows ZIP ships the Python implementation. clipfile-rs serves as a reference. / **ベクター線の読み取り。** 保存されたペンの軌跡や制御点を読む処理は、clipfile-rsの公開資料を参照し、CLIP Drop側でPythonに実装しています。Windows版ZIPに入っているのは、このPython実装です。 [clipfile-rs](https://github.com/Aodaruma/clipfile-rs) · [Vector reader / ベクター線の読み取りコード](https://github.com/FURUYAN1234/clip-drop/blob/v1.0.0/clip_vectors.py)
+**Vector stroke reader.** CLIP Drop's Python reader uses the public clipfile-rs documentation to interpret the saved stroke data. The Windows ZIP ships the Python implementation. clipfile-rs serves as a reference. / **ベクター線の読み取り。** 保存されたペンの軌跡や制御点を読む処理は、clipfile-rsの公開資料を参照し、CLIP Drop側でPythonに実装しています。Windows版ZIPに入っているのは、このPython実装です。 [clipfile-rs](https://github.com/Aodaruma/clipfile-rs) · [Vector reader / ベクター線の読み取りコード](https://github.com/FURUYAN1234/clip-drop/blob/v1.0.1/clip_vectors.py)
 
 **What the MIT license covers.** The clipparse and psdparse authors grant permission to use and redistribute their software under the MIT license, including its requirement to preserve the copyright and permission notices. The Windows ZIP includes both libraries' notices. Whether Celsys's product agreement applies to a particular use, and what rights apply to the artwork and its assets, are separate questions. / **MITライセンスの範囲。** clipparseとpsdparseの作者は、著作権表示と許諾文の保持を条件に、それぞれのライブラリの利用・再配布をMITライセンスで許諾しています。Windows版ZIPには両方の著作権表示と許諾文を同梱しています。セルシスの製品使用許諾契約の適用や、原稿・素材の利用条件は別に確認が必要です。 [MIT license / MITライセンス原文](https://opensource.org/license/mit)
 
