@@ -11,12 +11,13 @@ $python = ".\.venv\Scripts\python.exe"
 npm ci --ignore-scripts
 npm test
 & $python -X utf8 -m unittest test_panel_layout test_converter test_ui test_manga test_mcp test_print_page test_partial_vectors test_region_editor test_review_safety test_manual_update
+& $python -X utf8 tests/window_layout.py
 & $python build_app.py
-& $python package_windows.py CLIP-Drop-v1.0.3-win-x64.zip --app "dist/CLIP Drop" --readme README.md
-& $python package_windows.py CLIP-Drop-v1.0.3-win-x64.zip
+& $python package_windows.py CLIP-Drop-v1.0.4-win-x64.zip --app "dist/CLIP Drop" --readme README.md
+& $python package_windows.py CLIP-Drop-v1.0.4-win-x64.zip
 ```
 
-Extract the ZIP into a separate folder to test the included executable. The ZIP contains the user manual, three sample projects, runtime licenses and a SHA-256 manifest. To update the PDF, update `package.json` to the release version and run `python docs/build_manual.py` with ReportLab and the Windows BIZ UD Gothic fonts installed. CLIP samples copied from `samples` can be converted without changing the copies in the repository.
+Extract the ZIP into a separate folder to test the included executable. The ZIP contains the user manual, three sample projects, runtime licenses and a SHA-256 manifest. To update the PDF, update `package.json` to the release version and run `python docs/build_manual.py` with ReportLab, Pillow, pypdf and the Windows BIZ UD Gothic fonts installed. CLIP samples copied from `samples` can be converted without changing the copies in the repository.
 
 ## Direct launch and in-app updates / 本体の直接起動とアプリ内更新
 

@@ -35,5 +35,6 @@ jobs:
             Add-WindowsCapability -Online -Name Language.Fonts.Jpan~~~und-JPAN~0.0.1.0 -ErrorAction Stop
           }
       - run: python -B -m unittest discover -v
+      - run: python -B tests/window_layout.py
       - run: npm test
       - run: npm run build

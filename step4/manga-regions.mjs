@@ -21,19 +21,78 @@ export function components(flags, width, height, diagonal, visit) {
   }
 }
 
-function filledInterior(pixels, pageWidth, rect) {
-  const w=rect.w+2,h=rect.h+2, padded=new Uint8Array(w*h);
-  for (const p of pixels) padded[(1+Math.floor(p/pageWidth)-rect.y)*w+1+p%pageWidth-rect.x]=1;
+function floodExterior(padded, w, h) {
   const exterior=new Int32Array(padded.length);
-  let read=0,write=1;padded[0]=2;
+  let read=0,write=0;
+  const seed=idx=>{if(!padded[idx]){padded[idx]=2;exterior[write++]=idx;}};
+  for(let x=0;x<w;x++){seed(x);seed((h-1)*w+x);}
+  for(let y=1;y<h-1;y++){seed(y*w);seed(y*w+w-1);}
   while (read<write) {
     const p=exterior[read++],x=p%w,y=Math.floor(p/w);
-    for (const q of [x&&p-1,x+1<w&&p+1,y&&p-w,y+1<h&&p+w]) {
-      if (q!==false && q!==0 && !padded[q]) {padded[q]=2;exterior[write++]=q;}
-    }
+    if (x && !padded[p-1]) {padded[p-1]=2;exterior[write++]=p-1;}
+    if (x+1<w && !padded[p+1]) {padded[p+1]=2;exterior[write++]=p+1;}
+    if (y && !padded[p-w]) {padded[p-w]=2;exterior[write++]=p-w;}
+    if (y+1<h && !padded[p+w]) {padded[p+w]=2;exterior[write++]=p+w;}
   }
+}
+
+// Close interior holes and recover glyphs clipped by a page boundary.
+// When a balloon is cut by a page edge, strokes touching that edge would otherwise
+// open a path to the synthetic outside padding and be mistaken for exterior rim.
+function filledInterior(pixels, pageWidth, pageHeight, rect, rgb, paper) {
+  const w=rect.w+2,h=rect.h+2, base=new Uint8Array(w*h);
+  for (const p of pixels) base[(1+Math.floor(p/pageWidth)-rect.y)*w+1+p%pageWidth-rect.x]=1;
+  const padded=base.slice();
+  floodExterior(padded,w,h);
   const inside=new Uint8Array(rect.w*rect.h);
-  for (let y=0;y<rect.h;y++)for(let x=0;x<rect.w;x++) inside[y*rect.w+x]=padded[(y+1)*w+x+1]===2?0:1;
+  let unsealedCount=0;
+  for (let y=0;y<rect.h;y++)for(let x=0;x<rect.w;x++) {
+    const v=padded[(y+1)*w+x+1]===2?0:1;
+    inside[y*rect.w+x]=v;unsealedCount+=v;
+  }
+  const touchesLeft=rect.x===0, touchesRight=rect.x+rect.w===pageWidth;
+  const touchesTop=rect.y===0, touchesBottom=rect.y+rect.h===pageHeight;
+  if (!touchesLeft && !touchesRight && !touchesTop && !touchesBottom) return inside;
+  const sealed=base.slice();
+  let sealedAny=false;
+  const sealRun=(count, readAt, writeAt)=>{
+    let first=-1, last=-1;
+    for(let k=0;k<count;k++) if(base[readAt(k)]) {if(first<0) first=k; last=k;}
+    if (first<0 || first===last) return;
+    let hasGap=false;
+    for(let k=first+1;k<last;k++) if(!base[readAt(k)]) {hasGap=true; break;}
+    if (!hasGap) return;
+    for(let k=first;k<=last;k++) sealed[writeAt(k)]=1;
+    sealedAny=true;
+  };
+  if (touchesLeft) sealRun(rect.h, r=>(r+1)*w+1, r=>(r+1)*w);
+  if (touchesRight) sealRun(rect.h, r=>(r+1)*w+rect.w, r=>(r+1)*w+w-1);
+  if (touchesTop) sealRun(rect.w, c=>w+c+1, c=>c+1);
+  if (touchesBottom) sealRun(rect.w, c=>rect.h*w+c+1, c=>(h-1)*w+c+1);
+  if (!sealedAny) return inside;
+  floodExterior(sealed,w,h);
+  const diff=new Uint8Array(rect.w*rect.h);
+  let hasDiff=false;
+  for (let y=0;y<rect.h;y++)for(let x=0;x<rect.w;x++) {
+    const at=y*rect.w+x;
+    if (!inside[at] && sealed[(y+1)*w+x+1]!==2) {diff[at]=1;hasDiff=true;}
+  }
+  if (!hasDiff) return inside;
+  components(diff,rect.w,rect.h,true,(box,points)=>{
+    if (points.length>unsealedCount*.45) return;
+    if (box.w>rect.w*.72 && box.h>rect.h*.72) return;
+    let ink=0, paperPx=0;
+    for (const p of points) {
+      const q=(rect.y+Math.floor(p/rect.w))*pageWidth+rect.x+p%rect.w;
+      const minRgb=bright(rgb,q);
+      const maxRgb=Math.max(rgb[q*4],rgb[q*4+1],rgb[q*4+2]);
+      if (luma(rgb,q)<145 || (minRgb<200 && maxRgb-minRgb>=50)) ink++;
+      else if (paper[q*4+3]>=245 && bright(paper,q)>=237) paperPx++;
+    }
+    if (ink>=1 && (ink+paperPx)>=points.length*.30) {
+      for (const p of points) inside[p]=1;
+    }
+  });
   return inside;
 }
 
@@ -107,7 +166,7 @@ export function detectAtSize(rgb,width,height,paper=rgb) {
     const {x,y,w,h}=rect,pageArea=width*height;
     if (pixels.length<Math.max(50,pageArea*.00075) || pixels.length>pageArea*.20 ||
         w<14 || h<16 || w>width*.92 || h>height*.65 || pixels.length<w*h*.32) return;
-    const inside=filledInterior(pixels,width,rect), count=inside.reduce((n,b)=>n+b,0);
+    const inside=filledInterior(pixels,width,height,rect,rgb,paper), count=inside.reduce((n,b)=>n+b,0);
     if (solidity(inside,w,h,count)<.74) return;
     const ink=new Uint8Array(w*h);
     let darkCount=0, neutralInk=0;
@@ -209,7 +268,11 @@ export function bubbleMasks(bubble,rgba,width,height) {
     if(!inside[i])continue;
     const at=(row+rect.y-y)*w+col+rect.x-x,src=(row+rect.y)*width+col+rect.x;
     body[at]=covered[at]=1;distance[at]=0;
-    if(row&&col&&row+1<rect.h&&col+1<rect.w&&inside[i-1]&&inside[i+1]&&inside[i-rect.w]&&inside[i+rect.w]&&bright(rgba,src)<226)text[at]=1;
+    const leftOk=col?inside[i-1]:rect.x===0;
+    const rightOk=col+1<rect.w?inside[i+1]:rect.x+rect.w===width;
+    const topOk=row?inside[i-rect.w]:rect.y===0;
+    const bottomOk=row+1<rect.h?inside[i+rect.w]:rect.y+rect.h===height;
+    if(leftOk&&rightOk&&topOk&&bottomOk&&bright(rgba,src)<226)text[at]=1;
   }
   for(const dir of [1,-1]) {
     for(let i=dir===1?0:distance.length-1;i>=0&&i<distance.length;i+=dir) {
@@ -279,12 +342,13 @@ export function printedPaths(mask,rect,rgba,pageWidth) {
   return paths.join('');
 }
 
-export function balloonShape(m,source,background,pageWidth) {
+export function balloonPixels(m,source,background,pageWidth) {
   const outer=m.body.slice(),inner=m.body.slice(),tone=m.rimTone;
-  if(!m.hasRim)return '<path fill="white" d="'+maskOutline(inner,m.w,m.h)+'"/>';
+  if(!m.hasRim)return {outer,inner};
   for(let i=0;i<m.covered.length;i++) {
     if(!m.rim[i]||m.body[i])continue;
-    const p=4*((m.y+Math.floor(i/m.w))*pageWidth+m.x+i%m.w);
+    const row=Math.floor(i/m.w),col=i%m.w;
+    const p=4*((m.y+row)*pageWidth+m.x+col);
     // The registered, balloon-free image estimates the background under the outer stroke.
     // Recover coverage instead of keeping a separate colour for every antialias shade.
     let norm=0,dot=0,error=0;
@@ -296,10 +360,16 @@ export function balloonShape(m,source,background,pageWidth) {
     for(let k=0;k<3;k++)error=Math.max(error,Math.abs(source[p+k]-(background[p+k]*(1-fraction)+tone[k]*fraction)));
     if(norm>600 && error<24)outer[i]=Number(fraction>=.48);
     else outer[i]=m.rim[i];
-    const nearPaper=m.body[i-1]||m.body[i+1]||m.body[i-m.w]||m.body[i+m.w];
+    const nearPaper=(col>0&&m.body[i-1])||(col+1<m.w&&m.body[i+1])||(row>0&&m.body[i-m.w])||(row+1<m.h&&m.body[i+m.w]);
     if(nearPaper && m.rim[i] && bright(source,p/4)>(255+Math.max(...tone))*.5)inner[i]=outer[i]=1;
   }
-  return '<path fill="'+hex(tone)+'" d="'+maskOutline(outer,m.w,m.h,true)+'"/><path fill="white" d="'+maskOutline(inner,m.w,m.h)+'"/>';
+  return {outer,inner};
+}
+
+export function balloonShape(m,source,background,pageWidth,precomputed) {
+  const {outer,inner}=precomputed||balloonPixels(m,source,background,pageWidth);
+  if(!m.hasRim)return '<path fill="white" d="'+maskOutline(inner,m.w,m.h)+'"/>';
+  return '<path fill="'+hex(m.rimTone)+'" d="'+maskOutline(outer,m.w,m.h,true)+'"/><path fill="white" d="'+maskOutline(inner,m.w,m.h)+'"/>';
 }
 
 export function findBalloons(rgb,width,height) {

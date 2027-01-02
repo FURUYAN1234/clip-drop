@@ -1,4 +1,4 @@
-"""Mock-based UI and queue tests for CLIP Drop v1.0.3 (no GUI/network)."""
+"""Mock-based UI and queue tests for CLIP Drop v1.0.4 (no GUI/network)."""
 from dataclasses import dataclass
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_loader
@@ -220,14 +220,43 @@ def wait_until(predicate, app, timeout=2.0):
 
 
 class ClipDropUiTests(TestCase):
+    def test_layout_guidance_follows_image_settings(self):
+        mod = load_clip_drop(lambda p: None, lambda *a: None, lambda _: 'OpenAI')
+        app = mod.DropWindow()
+        app.on_api_connected('OpenAI', 'test-connection')
+        self.assertEqual(app.layout_var.get(), 'materials')
+        self.assertIn('そのまま', app.layout_hint.config['text'])
+        self.assertNotIn('送信前', app.drop_subtitle.config['text'])
+        app.review_var.set(True)
+        app.review_check.config['command']()
+        self.assertIn('送信前', app.drop_subtitle.config['text'])
+        app.review_var.set(False)
+        app.review_check.config['command']()
+        self.assertNotIn('送信前', app.drop_subtitle.config['text'])
+        for button, key, expected in zip(app.layout_buttons, ('materials','panels','flat'),
+                                        ('主線','読み順','吹き出し')):
+            app.layout_var.set(key)
+            button.config['command']()
+            self.assertIn(expected, app.layout_hint.config['text'])
+            self.assertNotIn('従来方式', button.config['text'])
+        for key, var in app.format_vars.items():
+            var.set(key == 'tiff')
+        app.on_format_toggle('tiff')
+        self.assertIn('統合', app.layout_hint.config['text'])
+        self.assertTrue(all(b.config['state'] == 'disabled' for b in app.layout_buttons))
+        app.format_vars['psd'].set(True)
+        app.on_format_toggle('psd')
+        self.assertIn('吹き出し', app.layout_hint.config['text'])
+        self.assertEqual(app.layout_var.get(), 'flat')
+
     def test_startup_version_auto_dialog_full_lock_and_no_gemini_or_offline_toggle(self):
         mod = load_clip_drop(
             lambda p: FakeClipResult(Path(p).parent),
             lambda *a: FakePageResult(Path('.'), 'ok'),
             lambda _k: 'OpenAI',
         )
-        self.assertEqual(mod.APP_VERSION, 'v1.0.3')
-        self.assertEqual(mod.APP_TITLE, 'CLIP Drop v1.0.3')
+        self.assertEqual(mod.APP_VERSION, 'v1.0.4')
+        self.assertEqual(mod.APP_TITLE, 'CLIP Drop v1.0.4')
         self.assertEqual(mod.VALID_PROVIDERS, frozenset({'OpenAI'}))
 
         app = mod.DropWindow()

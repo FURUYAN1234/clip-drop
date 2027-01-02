@@ -23,19 +23,19 @@ def choose_panels(parent, image):
     win.transient(parent)
     win.configure(bg="#f7f8fb")
     width, height = image.size
-    factor = min((win.winfo_screenwidth()-100)/width, (win.winfo_screenheight()-230)/height, 2)
+    factor = min((win.winfo_screenwidth()-100)/width, (win.winfo_screenheight()-230)/height, 1000/width, 740/height, 2)
     w, h = max(1, round(width*factor)), max(1, round(height*factor))
     preview = ImageTk.PhotoImage(image.resize((w, h), Image.Resampling.LANCZOS), master=win)
-    tk.Label(win, text="読み順にコマをドラッグで囲んでください（最大8コマ）", bg="#f7f8fb",
+    tk.Label(win, text="1コマ目から順に、対角の角までドラッグ（1～8コマ）", bg="#f7f8fb",
              fg="#18324a", font=("Yu Gothic UI", 11, "bold")).pack(pady=(10, 0))
-    tk.Label(win, text="外側は「ページ共通」、境界にかかる吹き出しは「枠をまたぐ演出」に残ります。",
+    tk.Label(win, text="枠外は「ページ共通」、枠にかかる吹き出しは「枠をまたぐ演出」に入ります。",
              bg="#f7f8fb", fg="#415568").pack(padx=14, pady=(2,8))
     canvas = tk.Canvas(win, width=w, height=h, highlightthickness=0, cursor="crosshair")
     canvas.pack(padx=12)
     canvas.create_image(0, 0, anchor="nw", image=preview)
     rects, answer, start = [], [], []
     line = tk.Label(win, bg="#f7f8fb", fg="#28516d")
-    line.pack()
+    line.pack(pady=(6, 6))
     bar = tk.Frame(win, bg="#f7f8fb")
     bar.pack(fill="x", padx=12, pady=(0,12))
 
@@ -57,7 +57,10 @@ def choose_panels(parent, image):
             canvas.create_rectangle(l,t,r*w/width,b*h/height,outline="#007196",width=3,tags="panel")
             canvas.create_rectangle(l,t,l+28,t+23,fill="#007196",outline="",tags="panel")
             canvas.create_text(l+14,t+11,text=f"{i:02d}",fill="white",tags="panel")
-        line.configure(text=f"{len(rects)} / 8 コマを指定",fg="#28516d")
+        count = len(rects)
+        message = ("まず1コマ目を囲んでください。中止するとこのページは送信されません。" if not count
+                   else f"{count}コマ指定済み。番号が読み順と合えば「この範囲で変換」。直すときは「1つ戻す」。")
+        line.configure(text=message, fg="#28516d")
         undo.configure(state="normal" if rects else "disabled")
         ok.configure(state="normal" if rects else "disabled")
 
@@ -73,7 +76,7 @@ def choose_panels(parent, image):
         try:
             validate_panels([*rects, box], width, height)
         except ValueError as exc:
-            line.configure(text=str(exc), fg="#ad391c")
+            line.configure(text=f"追加できません。{exc}（指定済み {len(rects)}コマ）", fg="#ad391c")
             return
         rects.append(box)
         redraw()

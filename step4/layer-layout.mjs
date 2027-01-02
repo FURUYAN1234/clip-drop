@@ -57,15 +57,30 @@ export function rectOwner(panels, box) {
   return 0;
 }
 
-// Determine ownership from the accepted pixels, excluding detection padding.
+// Return the actually printed balloon pixels, excluding repaint-only halo padding in covered.
+function printedPlane(mask) {
+  if (mask.printed) return mask.printed;
+  if (!mask.body) return mask.covered;
+  const {body, rim, text, hasRim} = mask;
+  const useRim = hasRim !== false && rim;
+  const plane = new Uint8Array(body.length);
+  for (let i = 0; i < plane.length; i++) {
+    if (body[i] || (useRim && rim[i]) || text?.[i]) plane[i] = 1;
+  }
+  return plane;
+}
+
+// Determine ownership from the printed balloon pixels, excluding detection and repaint padding.
 // Overlapping balloons must move together or regrouping changes the paint order.
 export function balloonOwners(panels, masks) {
   const parent = masks.map((_, i) => i);
   const root = i => parent[i] === i ? i : (parent[i] = root(parent[i]));
-  const bounds = masks.map(({x,y,w,h,covered}) => {
+  const planes = masks.map(printedPlane);
+  const bounds = masks.map(({x,y,w,h}, idx) => {
+    const plane = planes[idx];
     let left=w, top=h, right=0, bottom=0;
-    for (let i=0;i<covered.length;i++) {
-      if (!covered[i]) continue;
+    for (let i=0;i<plane.length;i++) {
+      if (!plane[i]) continue;
       const u=i%w, v=Math.floor(i/w);
       left=Math.min(left,u); right=Math.max(right,u+1);
       top=Math.min(top,v); bottom=Math.max(bottom,v+1);
@@ -76,12 +91,12 @@ export function balloonOwners(panels, masks) {
   for (const [i,a] of bounds.entries()) {
     for (let j=0;j<i;j++) {
       if (root(i)===root(j)) continue;
-      const b=bounds[j], s=masks[i], t=masks[j];
+      const b=bounds[j], s=masks[i], t=masks[j], sp=planes[i], tp=planes[j];
       const l=Math.max(a.left,b.left),r=Math.min(a.right,b.right);
       if (l>=r) continue;
       outer: for(let y=Math.max(a.top,b.top);y<Math.min(a.bottom,b.bottom);y++) {
         for(let x=l;x<r;x++) {
-          if(s.covered[(y-s.y)*s.w+x-s.x] && t.covered[(y-t.y)*t.w+x-t.x]){
+          if(sp[(y-s.y)*s.w+x-s.x] && tp[(y-t.y)*t.w+x-t.x]){
             parent[root(i)]=root(j);
             break outer;
           }

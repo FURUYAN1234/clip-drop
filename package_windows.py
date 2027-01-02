@@ -1,5 +1,6 @@
 """Create and check a Windows distribution ZIP from a PyInstaller onedir build."""
 import json
+import re
 from argparse import ArgumentParser
 from hashlib import sha256
 from importlib.metadata import distribution
@@ -55,6 +56,19 @@ def validate_layout(names):
         raise ValueError('Legacy update layout is forbidden')
 
 
+def readme_files(markdown):
+    """Include only local images and documentation referenced by the shipped README."""
+    links = re.findall(r'(?:\]\(|src=")((?:assets|docs)/[^)"]+)', markdown)
+    if {'docs/api-setup-ja.md', 'docs/api-setup-en.md'}.intersection(links):
+        links.extend(['assets/api.png', 'docs/' + MANUAL_NAME])
+    for name in sorted(set(links)):
+        path = PurePosixPath(name)
+        if ('..' in path.parts or ':' in name or '\\' in name or path.as_posix() != name
+                or path.suffix.lower() not in {'.png', '.jpg', '.svg', '.md', '.json', '.pdf'}):
+            raise ValueError(f'Unexpected README file: {name}')
+        yield name
+
+
 def build_zip(app, archive, readme):
     entries = {
         path.relative_to(app).as_posix(): path.read_bytes()
@@ -67,6 +81,11 @@ def build_zip(app, archive, readme):
     entries['mcp/server.mjs'] = (readme.parent / 'mcp/server.mjs').read_bytes()
     validate_layout(entries)
     entries['README.md'] = readme.read_bytes()
+    for name in readme_files(entries['README.md'].decode('utf8')):
+        source = (readme.parent / name).resolve(strict=True)
+        if not source.is_relative_to(readme.parent.resolve()):
+            raise ValueError(f'Non-local README file: {name}')
+        entries[name] = source.read_bytes()
     version = json.loads((readme.parent / 'package.json').read_text('utf8'))['version']
     entries['version.txt'] = ('v' + version + '\n').encode('ascii')
     entries[MANUAL_NAME] = (readme.parent / 'docs' / MANUAL_NAME).read_bytes()
@@ -99,6 +118,7 @@ def verify_zip(archive):
         if {prefix + item for item in sums} | {manifest} != set(listed):
             raise ValueError('Manifest file set differs from ZIP')
         required = {'version.txt', 'LICENSE', 'CLIP Drop.exe', 'mcp/server.mjs', 'README.md', MANUAL_NAME, *(f'samples/{name}' for name in SAMPLE_NAMES)}
+        required.update(readme_files(package.read(prefix + 'README.md').decode('utf8')))
         validate_layout(sums)
         if not required.issubset(sums):
             raise ValueError('Expected application files are missing')

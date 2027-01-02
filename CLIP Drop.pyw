@@ -1,4 +1,4 @@
-"""Windows drag-and-drop entry point for CLIP Drop v1.0.3."""
+"""Windows drag-and-drop entry point for CLIP Drop v1.0.4."""
 from dataclasses import replace
 from pathlib import Path
 from queue import Empty, Queue
@@ -21,7 +21,7 @@ except ImportError as error:
     raise SystemExit(1)
 
 
-APP_VERSION = 'v1.0.3'
+APP_VERSION = 'v1.0.4'
 APP_TITLE = f'CLIP Drop {APP_VERSION}'
 
 from jobs import (FORMAT_SPECS, DEFAULT_FORMATS, IMAGE_EXTENSIONS, IMAGE_SUFFIXES,
@@ -588,11 +588,19 @@ class DropWindow:
         status_box.pack(fill='x')
         self.status = tk.Label(
             status_box,
-            text='OpenAI APIキーを接続するまで全機能をロックしています。「APIキー設定…」から接続してください。',
+            text='変換を始めるには「APIキー設定…」でOpenAIに接続してください。',
             font=('Yu Gothic UI', 9), foreground=WARN_INK, background=CARD,
             anchor='w', justify='left', wraplength=580,
         )
+        self.status_details = tk.Button(status_box, text='全文', command=self.show_full_status,
+                                        font=('Yu Gothic UI', 8), foreground=ACCENT, background=CARD,
+                                        relief='solid', bd=1, padx=5)
+        self.status_details.pack(side='right', padx=(6, 0))
         self.status.pack(fill='x')
+        self.status.bind('<Button-1>', self.show_full_status)
+        self.status.bind('<Return>', self.show_full_status)
+        self.status.bind('<space>', self.show_full_status)
+        self.status.configure(cursor='hand2', takefocus=True, height=2, anchor='nw')
 
         actions = tk.Frame(footer, background=PAPER)
         actions.pack(fill='x', pady=(6, 0))
@@ -631,7 +639,7 @@ class DropWindow:
             font=('Yu Gothic UI', 9, 'bold'), background=CARD, foreground=INK,
         ).pack(side='left')
         tk.Label(
-            fmt_header, text='対象：PNG / JPEG / TIFF / WebP / GIF / HEIC / PSD 等',
+            fmt_header, text='PNG・JPEG・TIFF・PSD など',
             font=('Yu Gothic UI', 8), background=CARD, foreground=SUBTLE,
         ).pack(side='right')
 
@@ -652,28 +660,32 @@ class DropWindow:
 
         self.review_var = tk.BooleanVar(value=False)
         self.review_check = tk.Checkbutton(
-            fmt_row, text='事前診断・吹き出し確認', variable=self.review_var,
+            fmt_row, text='事前診断・吹き出し確認', variable=self.review_var, command=self.update_format_summary,
             font=('Yu Gothic UI', 9, 'bold'), background=CARD, foreground=ACCENT,
             disabledforeground=MUTED, activebackground=CARD, state='disabled')
-        self.review_check.pack(side='left')
+        self.review_check.pack(side='left', padx=(4, 0))
         layout_row = tk.Frame(settings_card, background=CARD)
         layout_row.pack(fill='x', pady=(3,0))
         tk.Label(layout_row, text='画像のレイヤー整理', font=('Yu Gothic UI', 9, 'bold'),
                  foreground=INK, background=CARD).pack(side='left', padx=(0,10))
         self.layout_var = tk.StringVar(value='materials')
         self.layout_buttons = []
-        for value, label in (('materials','素材別'), ('panels','コマ別（変換前に囲む）'), ('flat','従来方式')):
+        for value, label in (('materials','素材別'), ('panels','コマ別（変換前に囲む）'), ('flat','素材分解なし')):
             button = tk.Radiobutton(layout_row, text=label, variable=self.layout_var, value=value,
+                                    command=self.update_layout_hint,
                                     font=('Yu Gothic UI',9), background=CARD, foreground=INK,
                                     activebackground=CARD, selectcolor='#FFFFFF', state='disabled')
-            button.pack(side='left',padx=(0,8))
+            button.pack(side='left',padx=(0,12))
             self.layout_buttons.append(button)
+        self.layout_hint = tk.Label(settings_card, text='', font=('Yu Gothic UI', 9),
+                                    background=CARD, foreground=ACCENT, anchor='w', justify='left')
+        self.layout_hint.pack(fill='x', padx=3, pady=(2, 1))
         self.format_hint = tk.Label(
-            fmt_row, text='API接続後に選択可能',
+            fmt_header, text='API接続後に選択可能',
             font=('Yu Gothic UI', 8), background=CARD, foreground=SUBTLE,
             anchor='e',
         )
-        self.format_hint.pack(side='right')
+        self.format_hint.pack(side='left', padx=(12, 0))
 
         tk.Frame(settings_card, background=EDGE, height=1).pack(fill='x', pady=(4, 5))
 
@@ -749,20 +761,20 @@ class DropWindow:
         route_divider.pack(side='bottom', fill='x', pady=(6, 5))
 
         center = tk.Frame(self.drop_area, background=PANEL_LOCKED)
-        center.pack(expand=True, fill='x')
+
 
         self.drop_title = tk.Label(
-            center, text='漫画画像 または .clip をここにドロップ',
+            center, text='画像・.clip をここにドロップ',
             font=('Yu Gothic UI', 13, 'bold'), background=PANEL_LOCKED, foreground=MUTED,
         )
-        self.drop_title.pack()
+
 
         self.drop_subtitle = tk.Label(
             center, text='',
             font=('Yu Gothic UI', 9), background=PANEL_LOCKED, foreground=MUTED,
             justify='center', wraplength=540,
         )
-        self.drop_subtitle.pack(pady=(1, 5))
+
 
         self.select_btn = tk.Button(
             center, text='ファイルを選ぶ…', command=self.select,
@@ -771,7 +783,13 @@ class DropWindow:
             disabledforeground=DISABLED_FG, relief='solid', bd=1,
             padx=14, pady=3, state='disabled',
         )
-        self.select_btn.pack()
+        self.select_btn.pack(side='right', padx=(8, 2))
+        self.drop_title.pack()
+        self.drop_subtitle.pack(pady=(1, 2))
+        # Always reserve room for file selection, even with multiline status messages.
+        center.pack(side='top', fill='x', expand=True, before=self.clip_note)
+        self.drop_area.bind('<Configure>', self._fit_drop_notes)
+        self.route_divider = route_divider
 
         self.drop_surface_widgets = (
             self.drop_area, center, self.drop_title, self.drop_subtitle,
@@ -791,16 +809,41 @@ class DropWindow:
 
         body.bind('<Configure>', self._update_wraplengths)
 
+    def show_full_status(self, _event=None):
+        messagebox.showinfo('処理状況', self.status.cget('text'), parent=self.root)
+
+    def _fit_drop_notes(self, event):
+        compact = event.height < self.select_btn.master.winfo_reqheight() + 90
+        if compact == getattr(self, '_compact_drop', False):
+            return
+        self._compact_drop = compact
+        if compact:
+            self.clip_note.pack_forget()
+            self.format_spec_note.pack_forget()
+            self.route_divider.pack_forget()
+        else:
+            self.clip_note.pack(side='bottom', fill='x')
+            self.format_spec_note.pack(side='bottom', fill='x', pady=(0, 2))
+            self.route_divider.pack(side='bottom', fill='x', pady=(6, 5))
+
     def _update_wraplengths(self, event):
+        compact = event.height < 645
+        if compact != getattr(self, '_short_window', False):
+            self._short_window = compact
+            if compact:
+                self.tagline.pack_forget()
+            else:
+                self.tagline.pack(fill='x', pady=(1, 0))
         body_w = max(300, event.width - 32)
         card_w = max(260, body_w - 28)
         drop_w = max(260, body_w - 32)
         self.tagline.configure(wraplength=max(200, body_w - 130))
+        self.layout_hint.configure(wraplength=card_w - 10)
         self.ai_notice.configure(wraplength=max(220, card_w - 18))
-        self.drop_subtitle.configure(wraplength=drop_w)
+        self.drop_subtitle.configure(wraplength=drop_w - 165)
         self.format_spec_note.configure(wraplength=drop_w)
         self.clip_note.configure(wraplength=drop_w)
-        self.status.configure(wraplength=max(240, body_w - 22))
+        self.status.configure(wraplength=max(240, body_w - 90))
 
     def is_api_connected(self):
         return bool(self.verified_provider in VALID_PROVIDERS and self.verified_api_key)
@@ -827,18 +870,31 @@ class DropWindow:
             self.format_hint.configure(text='1形式以上を選択', foreground=SUBTLE)
         self.update_format_summary()
 
+    def update_layout_hint(self):
+        hints = {
+            'materials': 'そのまま画像を選ぶと、ページ全体の主線・黒ベタ・影などを分けて保存します。',
+            'panels': '画像を選ぶと指定画面が開きます。送信前に読み順で1～8コマを囲みます。',
+            'flat': '台詞だけ直すときに。絵を主線や色に分けず、吹き出し・台詞と分けて保存します。',
+        }
+        text = ('TIFF単独は原寸の統合画像です。レイヤーは作りません。'
+                if self.selected_formats() == ('tiff',) else hints[self.layout_var.get()])
+        self.layout_hint.configure(text=text)
+
     def update_format_summary(self):
         labels = format_labels(self.selected_formats())
         if not self.is_api_connected():
             self.drop_subtitle.configure(
-                text='OpenAI APIキーを接続すると利用できます（.clip・TIFF・D&Dを含めロック中）'
+                text='「APIキー設定…」から接続してください。'
             )
             return
         if self.selected_formats() == ('tiff',):
             mode = 'TIFF単独（原寸・API課金なし）で '
         else:
             mode = 'OpenAIで解析し、'
-        self.drop_subtitle.configure(text=f'{mode}{labels} を保存')
+        review = ''
+        if self.review_var.get():
+            review = '（事前診断あり）' if self.selected_formats() == ('tiff',) else '\n送信前に吹き出し、解析後に台詞を確認'
+        self.drop_subtitle.configure(text=f'{mode}{labels} を保存{review}')
 
     def stop_ai(self):
         self._stop_ai.set()
@@ -872,7 +928,7 @@ class DropWindow:
         self.update_format_summary()
         if not was_connected and not self.active and not self.finished and not self.failed:
             self.status.configure(
-                text='OpenAI接続済み。原稿の隣に保存。レイヤーは4,000万画素まで（CLIPは長辺8,192pxまで）。TIFFは原寸。',
+                text='原稿の隣に保存。レイヤーは4,000万画素まで（CLIPは長辺8,192pxまで）。TIFFは原寸。',
                 foreground=SUBTLE,
             )
 
@@ -896,7 +952,7 @@ class DropWindow:
         self.update_format_summary()
         if not self.active:
             self.status.configure(
-                text='OpenAI API接続を解除し、全機能をロックしました。再開するには「APIキー設定…」から接続してください。',
+                text='接続を解除しました。再開するには「APIキー設定…」で接続してください。',
                 foreground=WARN_INK,
             )
 
@@ -917,6 +973,7 @@ class DropWindow:
                 state='normal' if connected else 'disabled',
                 cursor='hand2' if connected else '',
             )
+        self.update_layout_hint()
         for btn in self.layout_buttons:
             btn.configure(state='normal' if connected and not tiff_only else 'disabled')
         self._set_button_style(self.manual_btn, connected, CARD, ACCENT)
@@ -980,9 +1037,8 @@ class DropWindow:
                 self.ai_notice_frame.configure(background=WARN_BG, highlightbackground=WARN_EDGE)
                 self.ai_notice.configure(
                     text=(
-                        f'原稿画像を {dest} へ外部送信して吹き出し・台詞・背景を分離します。'
-                        f'{dest} のAPI利用料がかかります（従量課金、複数ページTIFFはページごと）。'
-                        '接続だけでは自動送信しません。'
+                        f'原稿画像を{dest}へ送り、吹き出し・台詞・背景を分離します。'
+                        'API利用料は従量制です（複数ページTIFFはページごと）。接続だけでは送信しません。'
                     ),
                     background=WARN_BG, foreground=WARN_INK,
                 )
@@ -1007,9 +1063,8 @@ class DropWindow:
         self.ai_notice_frame.configure(background=WARN_BG, highlightbackground=WARN_EDGE)
         self.ai_notice.configure(
             text=(
-                'OpenAI専用アプリです。OpenAI APIキーを接続するまで全機能をロックしています。'
-                '「APIキー設定…」から接続してください（接続後に画像を投入すると OpenAI へ外部送信され、'
-                'API利用料・複数ページTIFFはページごとにかかります。接続だけでは自動送信しません）。'
+                '画像の分離では原稿をOpenAIへ送信します。API利用料は従量制です（複数ページTIFFはページごと）。'
+                '接続だけでは送信しません。'
             ),
             background=WARN_BG, foreground=WARN_INK,
         )
@@ -1050,12 +1105,9 @@ class DropWindow:
     def _notify_api_required(self, blocked_count=0):
         """OpenAI API未接続時にすべてのファイル処理・送信を止め、設定窓へ案内する。"""
         if blocked_count > 0:
-            notice = (
-                f'OpenAI API未接続のため {blocked_count} 件の処理をブロックしました（自動変換・送信はしません）。'
-                'OpenAI APIキーを接続してから再度ファイルを入れてください。'
-            )
+            notice = f'未接続のため{blocked_count}件は未送信です。接続後にもう一度入れてください。'
         else:
-            notice = 'OpenAI APIキーを接続するまで全機能をロックしています。接続してから操作してください。'
+            notice = '変換を始めるには「APIキー設定…」でOpenAIに接続してください。'
         self.ai_notice_frame.configure(background=WARN_BG, highlightbackground=WARN_EDGE)
         self.ai_notice.configure(text=notice, background=WARN_BG, foreground=WARN_INK)
         if not self.active:

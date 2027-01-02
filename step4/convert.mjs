@@ -2,7 +2,7 @@ import {panelOrder} from './layer-layout.mjs';
 // STEP4 desktop adapter. Only generated PNGs and internal filenames enter this worker.
 import {readFileSync as read,writeFileSync as write} from 'node:fs';
 import {decode, encode} from 'fast-png';
-import {components,detectAtSize,findBalloons,bubbleMasks,printedPaths,balloonShape} from './manga-regions.mjs';
+import {components,detectAtSize,findBalloons,bubbleMasks,printedPaths,balloonPixels,balloonShape} from './manga-regions.mjs';
 import {buildClipPayload,buildMangaPsd} from './manga-psd.js';
 import {parseLayout,panelMap,balloonOwners,splitArtwork,materialLayers,materialMarkup,imageMarkup,folderName} from './layer-layout.mjs';
 import {initWasm,Resvg} from '@resvg/resvg-wasm';
@@ -133,11 +133,18 @@ const masks=entries.map(item=>{
   return {x:left,y:top,w:width,h:height,rimTone,hasRim,
     text:plane('text'),body:a.map(v=>Number(v===2)),rim:plane('rim'),covered:a.map(v=>Number(v>0))};
 });
-const owners=layout.layout==='panels'?balloonOwners(layout.panels,masks):[];
+const shapes=masks.map(m=>balloonPixels(m,src,pixels,W));
+const printedMasks=masks.map((m,i)=>{
+  const {outer}=shapes[i];
+  const printed=outer.slice();
+  for(let j=0;j<printed.length;j++)if(m.text[j])printed[j]=1;
+  return {...m,printed};
+});
+const owners=layout.layout==='panels'?balloonOwners(layout.panels,printedMasks):[];
 if(formats.includes('clip') && layout.layout==='panels')write('owners.json',JSON.stringify(owners));
 const bubbles=masks.map((m,i)=>{
   const entry=entries[i],id='balloon-'+(i+1);
-  const shape=layer(id+'-body','形としっぽ',balloonShape(m,src,pixels,W));
+  const shape=layer(id+'-body','形としっぽ',balloonShape(m,src,pixels,W,shapes[i]));
   const glyphs=printedPaths(m.text,m,src,W);
   const [x,y,w,h]=entry.box, v=entry.vertical, lines=entry.text.split('\n');
   const size=Math.max(1,Math.floor(Math.min((v?w:h)/lines.length/1.15,(v?h:w)/Math.max(...lines.map(s=>s.length)))));

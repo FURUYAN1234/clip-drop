@@ -191,3 +191,14 @@ class ButtonUpdates(TestCase):
             with self.assertRaises(TimeoutError):
                 u.switch(self.root, stage, self.tag)
         self.assertEqual((self.root / u.EXE).read_bytes(), b'old')
+
+class DocumentationFilesTests(TestCase):
+    def test_readme_assets_and_setup_links(self):
+        from package_windows import readme_files
+        md = '![選択](assets/panel-selection.png) <img src="assets/buttons/download-stable.svg"> [設定](docs/api-setup-ja.md)'
+        self.assertEqual(set(readme_files(md)), {
+            'assets/panel-selection.png', 'assets/buttons/download-stable.svg',
+            'docs/api-setup-ja.md', 'assets/api.png', 'docs/CLIP-Drop-manual.pdf'})
+        for name in ('assets/../hidden.png', 'docs/tool.exe', 'assets/C:bad.png'):
+            with self.assertRaises(ValueError):
+                list(readme_files(f'![test]({name})'))

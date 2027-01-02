@@ -2,7 +2,7 @@ import { copyFile, mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { project, publicFiles } from './build-public.mjs';
+import { buildPublic, project, publicFiles } from './build-public.mjs';
 import { verifyBuiltSecurity } from './web-security.mjs';
 
 const repository = 'FURUYAN1234/clip-drop';
@@ -10,6 +10,7 @@ const origin = 'https://github.com/' + repository + '.git';
 const git = (args, cwd = project) => execFileSync('git', args, { cwd, encoding: 'utf8', windowsHide: true }).trim();
 if (git(['remote', 'get-url', 'origin']) !== origin) throw new Error('Publication origin does not match this application.');
 const dist = path.join(project, 'dist');
+await buildPublic(dist);
 verifyBuiltSecurity(await readFile(path.join(dist, 'index.html'), 'utf8'));
 const work = await mkdtemp(path.join(tmpdir(), 'clip-drop-pages-'));
 try {

@@ -10,9 +10,13 @@ import {readPsd, initializeCanvas} from 'ag-psd';
 initializeCanvas(()=>{throw Error('canvas')},(width,height)=>({width,height,data:new Uint8ClampedArray(width*height*4)}));
 import {classifyArtwork, checkAssembly} from '../step4/artwork-separation.mjs';
 import {balloonOwners, parseLayout, panelMap, objectOwner, rectOwner, splitArtwork, materialLayers, folderName} from '../step4/layer-layout.mjs';
+import {findBalloons, detectAtSize, bubbleMasks, balloonPixels, balloonShape, printedPaths} from '../step4/manga-regions.mjs';
+import {buildMangaPsd} from '../step4/manga-psd.js';
 import {initWasm, Resvg} from '@resvg/resvg-wasm';
 
 const convert = join(import.meta.dirname, '..', 'step4', 'convert.mjs');
+let wasmReady;
+const ensureWasm = () => (wasmReady ??= initWasm(readFileSync(join(import.meta.dirname, '..', 'node_modules', '@resvg', 'resvg-wasm', 'index_bg.wasm'))));
 
 function rgbaPage(width, height, paint) {
   const data = new Uint8ClampedArray(width * height * 4).fill(255);
@@ -194,7 +198,7 @@ test('convert writes material and panel groups while keeping flat, text and CLIP
     const decoded = decodePng(readFileSync(join(dir, 'base.png')));
     assert.equal(decoded.width, width);
 
-    await initWasm(readFileSync(join(import.meta.dirname, '..', 'node_modules', '@resvg', 'resvg-wasm', 'index_bg.wasm')));
+    await ensureWasm();
     const renderSvg = source => {
       const sized = source.replace(/width="[^"]+"/, 'width="' + width + '"').replace(/height="[^"]+"/, 'height="' + height + '"');
       const tree = new Resvg(sized, {font: {loadSystemFonts: false}});
@@ -256,4 +260,241 @@ test('padding never determines panel ownership, overlapping balloons keep their 
   assert.deepEqual(balloonOwners(panels,[mask(10,40),mask(40,60)]),[1,2]);
   assert.deepEqual(balloonOwners(panels,[mask(35,42),mask(41,53),mask(50,57)]),[9,9,9]);
   assert.throws(()=>balloonOwners(panels,[mask(0,0)]), /空の吹き出し/);
+});
+
+test('covered repaint halo does not push an inside balloon into crossing, real crossings stay crossing', async () => {
+  const {panels} = parseLayout({layout:'panels',panels:[[0,0,40,60],[50,0,90,60]]},90,60);
+  const makeMask = (x, y, w, h, bodyBox, rimBox, coveredBox, hasRim = true) => {
+    const body = new Uint8Array(w * h);
+    const rim = new Uint8Array(w * h);
+    const covered = new Uint8Array(w * h);
+    const text = new Uint8Array(w * h);
+    const fill = (arr, [x0, y0, x1, y1]) => {
+      for (let v = y0; v < y1; v++) for (let u = x0; u < x1; u++) arr[v * w + u] = 1;
+    };
+    fill(body, bodyBox);
+    if (rimBox) fill(rim, rimBox);
+    fill(covered, coveredBox);
+    return {x, y, w, h, body, rim, covered, text, hasRim};
+  };
+  // Right balloon body=[54,10,86,50], rim=[50,6,90,54] (strictly inside panel 2 [50,0,90,60]),
+  // while covered repaint halo reaches x=49 (gutter).
+  const insideWithHalo = makeMask(48, 4, 42, 52, [6, 6, 38, 46], [2, 2, 42, 50], [1, 1, 42, 51], true);
+  assert.deepEqual(balloonOwners(panels, [insideWithHalo]), [2]);
+
+  // Borderless balloon (hasRim=false): body=[50,10,86,50], covered halo reaches x=49.
+  const borderlessWithHalo = makeMask(48, 4, 42, 52, [2, 6, 38, 46], [1, 5, 39, 47], [1, 5, 39, 47], false);
+  assert.deepEqual(balloonOwners(panels, [borderlessWithHalo]), [2]);
+
+  // Actually crossing rim: rim reaches x=49 (1px into gutter) -> must stay crossing (9).
+  const realCrossing = makeMask(48, 4, 42, 52, [6, 6, 38, 46], [1, 2, 42, 50], [0, 1, 42, 51], true);
+  assert.deepEqual(balloonOwners(panels, [realCrossing]), [9]);
+
+  // Adjacent panels [0,40) and [40,80): two balloons touching only via 1px covered halos stay separate.
+  const touchPanels = parseLayout({layout:'panels',panels:[[0,0,40,60],[40,0,80,60]]},80,60).panels;
+  const leftB = makeMask(10, 10, 32, 32, [4, 4, 28, 28], [2, 2, 30, 30], [1, 1, 31, 31], true);
+  const rightB = makeMask(38, 10, 32, 32, [4, 4, 28, 28], [2, 2, 30, 30], [1, 1, 31, 31], true);
+  assert.deepEqual(balloonOwners(touchPanels, [leftB, rightB]), [1, 2]);
+
+  // End-to-end SVG, PSD (with & without data-panel) and CLIP owners.json stay aligned.
+  const width = 100, height = 60;
+  const dir = mkdtempSync(join(tmpdir(), 'clip-drop-halo-'));
+  try {
+    // Draw a balloon strictly inside panel 1 [50,0,100,60]: rim at x=50..90, y=8..52, body at x=52..88, y=10..50.
+    // Its covered mask has a 1px repaint halo at x=49 (outside panel 1).
+    const page = rgbaPage(width, height, (data, w) => {
+      for (let y = 8; y < 52; y++) for (let x = 50; x < 90; x++) {
+        const edge = x < 52 || x >= 88 || y < 10 || y >= 50;
+        const glyph = x >= 60 && x < 78 && y >= 22 && y < 38 && (x + y) % 3 === 0;
+        data.set(edge || glyph ? [0, 0, 0, 255] : [255, 255, 255, 255], (y * w + x) * 4);
+      }
+    });
+    const base = rgbaPage(width, height);
+    writePng(join(dir, 'page.png'), width, height, page);
+    writePng(join(dir, 'base.png'), width, height, base);
+    writeFileSync(join(dir, 'outline.xml'), '');
+    writeFileSync(join(dir, 'ink.xml'), '');
+
+    const tx = 48, ty = 6, tw = 44, th = 48;
+    const region = new Uint8Array(tw * th);
+    const rim = new Uint8Array(tw * th);
+    const text = new Uint8Array(tw * th);
+    for (let v = 0; v < th; v++) for (let u = 0; u < tw; u++) {
+      const px = tx + u, py = ty + v;
+      const inBody = px >= 52 && px < 88 && py >= 10 && py < 50;
+      const inRim = !inBody && px >= 50 && px < 90 && py >= 8 && py < 52;
+      const inHalo = !inBody && !inRim && px >= 49 && px < 91 && py >= 7 && py < 53;
+      region[v * tw + u] = inBody ? 2 : (inRim || inHalo ? 1 : 0);
+      if (inRim) rim[v * tw + u] = 1;
+      if (inBody && px >= 60 && px < 78 && py >= 22 && py < 38 && (px + py) % 3 === 0) text[v * tw + u] = 1;
+    }
+    writePng(join(dir, 'region-1.png'), tw, th, region, 1);
+    writePng(join(dir, 'rim-1.png'), tw, th, rim, 1);
+    writePng(join(dir, 'text-1.png'), tw, th, text, 1);
+    const entry = {id: 1, x: tx, y: ty, w: tw, h: th, rimTone: [0, 0, 0], hasRim: true, box: [12, 16, 18, 16], vertical: true, text: 'テスト'};
+    const layoutPanels = [[50, 0, 100, 60], [0, 0, 44, 60]];
+    writeFileSync(join(dir, 'plan.json'), JSON.stringify({
+      entries: [entry], formats: ['svg', 'psd', 'clip'], dpi: 72, layout: 'panels', panels: layoutPanels,
+    }));
+    runWrite(dir);
+    assert.deepEqual(JSON.parse(readFileSync(join(dir, 'owners.json'), 'utf8')), [1]);
+    const svgOut = readFileSync(join(dir, 'out.svg'), 'utf8');
+    const xml = new DOMParser().parseFromString(svgOut, 'image/svg+xml');
+    assert.equal(xml.getElementById('balloon-1').parentNode.getAttribute('id'), 'panel-1');
+    assert.equal(xml.getElementById('balloon-1').getAttribute('data-panel'), '1');
+    const psd = readPsd(readFileSync(join(dir, 'out.psd')), {skipLayerImageData: true, skipCompositeImageData: true, skipThumbnail: true});
+    const p1 = psd.children.find(l => l.name === '01コマ目');
+    assert.ok(p1.children.some(l => l.name === 'フキダシ 1'));
+    assert.equal(psd.children.some(l => l.name === '枠をまたぐ演出'), false);
+
+    // Also verify buildMangaPsd fallback (without data-panel) agrees with panel 1.
+    await ensureWasm();
+    const render = srcSvg => {
+      const tree = new Resvg(srcSvg, {font: {loadSystemFonts: false}});
+      const rendered = tree.render();
+      const result = {width: rendered.width, height: rendered.height, data: Uint8ClampedArray.from(rendered.pixels)};
+      rendered.free(); tree.free();
+      return result;
+    };
+    const strippedSvg = svgOut.replace(' data-panel="1"', '').replace(/width="[^"]+" height="[^"]+" data-dpi="[^"]+"/, `width="${width}" height="${height}"`);
+    const fallbackPsd = buildMangaPsd(strippedSvg, render, undefined, 72, {width, height, data: base}, parseLayout({layout: 'panels', panels: layoutPanels}, width, height));
+    const parsedFallback = readPsd(new Uint8Array(await fallbackPsd.file.arrayBuffer()), {skipLayerImageData: true, skipCompositeImageData: true, skipThumbnail: true});
+    assert.ok(parsedFallback.children.find(l => l.name === '01コマ目').children.some(l => l.name === 'フキダシ 1'));
+    assert.equal(parsedFallback.children.some(l => l.name === '枠をまたぐ演出'), false);
+
+    // Mutate rim by 1px into gutter (x=49 inked) -> must move to crossing (9) across SVG, PSD, CLIP.
+    for (let y = 10; y < 50; y++) page.set([0, 0, 0, 255], (y * width + 49) * 4);
+    writePng(join(dir, 'page.png'), width, height, page);
+    for (let v = 4; v < 44; v++) rim[v * tw + 1] = 1;
+    writePng(join(dir, 'rim-1.png'), tw, th, rim, 1);
+    runWrite(dir);
+    assert.deepEqual(JSON.parse(readFileSync(join(dir, 'owners.json'), 'utf8')), [9]);
+    const crossXml = new DOMParser().parseFromString(readFileSync(join(dir, 'out.svg'), 'utf8'), 'image/svg+xml');
+    assert.equal(crossXml.getElementById('balloon-1').parentNode.getAttribute('id'), 'panel-9');
+    const crossPsd = readPsd(readFileSync(join(dir, 'out.psd')), {skipLayerImageData: true, skipCompositeImageData: true, skipThumbnail: true});
+    assert.ok(crossPsd.children.find(l => l.name === '枠をまたぐ演出').children.some(l => l.name === 'フキダシ 1'));
+
+    // Restore white background at x=49 while keeping rim mask over-dilated to x=49:
+    // balloonPixels trims non-ink background pixels back to x=50, so printed shape stays in panel 1.
+    for (let y = 10; y < 50; y++) page.set([255, 255, 255, 255], (y * width + 49) * 4);
+    writePng(join(dir, 'page.png'), width, height, page);
+    runWrite(dir);
+    assert.deepEqual(JSON.parse(readFileSync(join(dir, 'owners.json'), 'utf8')), [1]);
+    const trimmedXml = new DOMParser().parseFromString(readFileSync(join(dir, 'out.svg'), 'utf8'), 'image/svg+xml');
+    assert.equal(trimmedXml.getElementById('balloon-1').parentNode.getAttribute('id'), 'panel-1');
+    const trimmedPsd = readPsd(readFileSync(join(dir, 'out.psd')), {skipLayerImageData: true, skipCompositeImageData: true, skipThumbnail: true});
+    assert.ok(trimmedPsd.children.find(l => l.name === '01コマ目').children.some(l => l.name === 'フキダシ 1'));
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('glyphs touching any clipped page edge stay in printed text rather than balloon rim', () => {
+  const fillRect = (data, W, x0, y0, x1, y1, color) => {
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) data.set(color, (y * W + x) * 4);
+  };
+  const drawClippedCase = edge => {
+    const W = 600, H = 500;
+    const data = rgbaPage(W, H, (buf, w) => {
+      // Shaded panel background so balloon outline is clear
+      fillRect(buf, w, 0, 0, W, H, [190, 190, 190, 255]);
+      let bx0, by0, bx1, by1, glyphs;
+      if (edge === 'right') {
+        bx0 = W - 120; by0 = 120; bx1 = W; by1 = 340;
+        // Hollow square glyph + bar glyph both touching x=W-1, plus interior glyph
+        glyphs = [
+          [W - 26, 160, W, 166], [W - 26, 160, W - 20, 194], [W - 26, 188, W, 194],
+          [W - 14, 220, W, 228],
+          [bx0 + 35, 170, bx0 + 55, 178], [bx0 + 42, 170, bx0 + 49, 210],
+        ];
+      } else if (edge === 'left') {
+        bx0 = 0; by0 = 120; bx1 = 120; by1 = 340;
+        glyphs = [
+          [0, 160, 26, 166], [20, 160, 26, 194], [0, 188, 26, 194],
+          [0, 220, 14, 228],
+          [65, 170, 85, 178], [72, 170, 79, 210],
+        ];
+      } else if (edge === 'top') {
+        bx0 = 180; by0 = 0; bx1 = 420; by1 = 120;
+        glyphs = [
+          [240, 0, 246, 26], [240, 20, 274, 26], [268, 0, 274, 26],
+          [300, 0, 308, 14],
+          [250, 58, 290, 65], [266, 58, 273, 86],
+        ];
+      } else {
+        bx0 = 180; by0 = H - 120; bx1 = 420; by1 = H;
+        glyphs = [
+          [240, H - 26, 246, H], [240, H - 26, 274, H - 20], [268, H - 26, 274, H],
+          [300, H - 14, 308, H],
+          [250, H - 86, 290, H - 79], [266, H - 86, 273, H - 58],
+        ];
+      }
+      // 4px black rim on non-clipped sides, white interior on clipped side
+      fillRect(buf, w, Math.max(0, bx0 - (edge === 'left' ? 0 : 4)), Math.max(0, by0 - (edge === 'top' ? 0 : 4)),
+        Math.min(W, bx1 + (edge === 'right' ? 0 : 4)), Math.min(H, by1 + (edge === 'bottom' ? 0 : 4)), [0, 0, 0, 255]);
+      fillRect(buf, w, bx0, by0, bx1, by1, [255, 255, 255, 255]);
+      for (const [gx0, gy0, gx1, gy1] of glyphs) fillRect(buf, w, gx0, gy0, gx1, gy1, [0, 0, 0, 255]);
+    });
+    return {W, H, data};
+  };
+
+  for (const edge of ['right', 'left', 'top', 'bottom']) {
+    const {W, H, data} = drawClippedCase(edge);
+    const found = findBalloons(data, W, H);
+    assert.equal(found.length, 1, `expected 1 balloon on ${edge} edge`);
+    const m = bubbleMasks(found[0], data, W, H);
+    const sample = (px, py) => {
+      const i = (py - m.y) * m.w + (px - m.x);
+      return {body: m.body[i], rim: m.rim[i], text: m.text[i]};
+    };
+    if (edge === 'right') {
+      // Stroke right on x=W-1 must be text & body, NOT rim; enclosed white pocket inside hollow glyph must be body & NOT text/rim.
+      assert.deepEqual(sample(W - 1, 163), {body: 1, rim: 0, text: 1});
+      assert.deepEqual(sample(W - 1, 176), {body: 1, rim: 0, text: 0});
+      assert.deepEqual(sample(W - 1, 224), {body: 1, rim: 0, text: 1});
+      // Actual top rim above balloon must remain rim, NOT body/text.
+      assert.deepEqual(sample(W - 1, 118), {body: 0, rim: 1, text: 0});
+    } else if (edge === 'left') {
+      assert.deepEqual(sample(0, 163), {body: 1, rim: 0, text: 1});
+      assert.deepEqual(sample(0, 176), {body: 1, rim: 0, text: 0});
+      assert.deepEqual(sample(0, 224), {body: 1, rim: 0, text: 1});
+      assert.deepEqual(sample(0, 118), {body: 0, rim: 1, text: 0});
+    } else if (edge === 'top') {
+      assert.deepEqual(sample(243, 0), {body: 1, rim: 0, text: 1});
+      assert.deepEqual(sample(256, 0), {body: 1, rim: 0, text: 0});
+      assert.deepEqual(sample(304, 0), {body: 1, rim: 0, text: 1});
+      assert.deepEqual(sample(178, 0), {body: 0, rim: 1, text: 0});
+    } else {
+      assert.deepEqual(sample(243, H - 1), {body: 1, rim: 0, text: 1});
+      assert.deepEqual(sample(256, H - 1), {body: 1, rim: 0, text: 0});
+      assert.deepEqual(sample(304, H - 1), {body: 1, rim: 0, text: 1});
+      assert.deepEqual(sample(178, H - 1), {body: 0, rim: 1, text: 0});
+    }
+    const bg = rgbaPage(W, H, (buf, w) => fillRect(buf, w, 0, 0, W, H, [190, 190, 190, 255]));
+    const shapeSvg = balloonShape(m, data, bg, W);
+    const glyphsSvg = printedPaths(m.text, m, data, W);
+    assert.ok(shapeSvg.includes('fill="white"'));
+    assert.ok(glyphsSvg.length > 0);
+  }
+
+  // Non-ink gray bay on a clipped edge must NOT be swallowed into balloon interior.
+  const W = 500, H = 400;
+  const grayBay = rgbaPage(W, H, (buf, w) => {
+    fillRect(buf, w, 0, 0, W, H, [180, 180, 180, 255]);
+    fillRect(buf, w, W - 124, 100, W, 284, [0, 0, 0, 255]);
+    fillRect(buf, w, W - 120, 104, W, 280, [255, 255, 255, 255]);
+    // Pure mid-gray bay entering from right edge (no dark ink)
+    fillRect(buf, w, W - 30, 170, W, 210, [185, 185, 185, 255]);
+    // Regular text elsewhere in the balloon
+    fillRect(buf, w, W - 95, 130, W - 75, 136, [0, 0, 0, 255]);
+    fillRect(buf, w, W - 88, 130, W - 82, 160, [0, 0, 0, 255]);
+    fillRect(buf, w, W - 95, 210, W - 75, 216, [0, 0, 0, 255]);
+    fillRect(buf, w, W - 88, 210, W - 82, 240, [0, 0, 0, 255]);
+  });
+  const grayFound = detectAtSize(grayBay, W, H);
+  assert.equal(grayFound.length, 1);
+  const gm = bubbleMasks(grayFound[0], grayBay, W, H);
+  const gi = (190 - gm.y) * gm.w + (W - 10 - gm.x);
+  assert.equal(gm.body[gi], 0, 'mid-gray external bay must stay outside body');
+  assert.equal(gm.text[gi], 0, 'mid-gray external bay must not become text');
 });
