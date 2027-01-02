@@ -9,6 +9,8 @@
 > CLIP Drop v1.0.4 is unsigned. On first launch after downloading, Windows may show a blue “Windows protected your PC” screen or a warning that the publisher could not be verified. The message can vary by device. / CLIP Drop v1.0.4 はコード署名がないため、ダウンロード後の初回起動時などに、青い「Windows によって PC が保護されました」という画面や、「発行元を確認できませんでした」という警告が出ることがあります。表示は環境によって異なります。
 >
 > These warnings differ from the Microsoft Defender detection and quarantine of v1.0.1. Do not disable Windows protection settings, add security exclusions or restore quarantined v1.0.1 files. If you are unsure when a warning appears, cancel and do not proceed. / これらは、v1.0.1 で起きた Microsoft Defender の検出・検疫とは別の警告です。Windows の保護設定の無効化、除外設定の追加、v1.0.1 の検疫ファイル復元はしないでください。警告が出て不安な場合はキャンセルしてください。
+>
+> Windows may ask again after an update. Check the ZIP checksum and source. / 初回に許可した後でも、更新時などに警告が再び出る場合があります。配布元とZIPの照合値を確認してください。
 
 Before upgrading, close other CLIP Drop windows and stop your MCP server. The prior folder, including any extra files, stays in the adjacent `CLIP-Drop-update-…/previous` directory. / 更新前に別の CLIP Drop と AI 側の MCP サーバーを終了してください。元のフォルダーに保存した変換結果などは、隣の `CLIP-Drop-update-…/previous` に旧版とともに残ります。
 
@@ -16,7 +18,9 @@ Before upgrading, close other CLIP Drop windows and stop your MCP server. The pr
 
 Drop flattened manga pages to separate speech balloons, lettering and art. Choose TIFF, SVG, PSD and CLIP independently. Connect OpenAI before converting. Existing .clip conversion still writes SVG, PSD and PNG on this computer after that connection. MCP can queue image conversion after you confirm sending in the app. / 統合した漫画をドロップすると、吹き出し・文字・絵を分離します。TIFF・SVG・PSD・CLIPを個別に選べます。OpenAI接続後も既存の.clipはPC内でSVG・PSD・PNGに変換します。MCPからの画像変換はアプリ内で送信を許可すると始まります。
 
-[**Download the Windows ZIP (v1.0.4) / Windows版ZIPをダウンロード（v1.0.4）**](https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.4/CLIP-Drop-v1.0.4-win-x64.zip) ・ [User and API guide (PDF) / 操作・API導入マニュアル（PDF）](https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.4/CLIP-Drop-manual.pdf) ・ [v1.0.4 release notes / v1.0.4の更新内容](docs/v1.0.4.md)
+[**Download the Windows ZIP (v1.0.4) / Windows版ZIPをダウンロード（v1.0.4）**](https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.4/CLIP-Drop-v1.0.4-win-x64.zip) ・ [GitHub repository / 配布元（GitHubトップ）](https://github.com/FURUYAN1234/clip-drop) ・ [User and API guide (PDF) / 操作・API導入マニュアル（PDF）](https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.4/CLIP-Drop-manual.pdf) ・ [v1.0.4 release notes / v1.0.4の更新内容](docs/v1.0.4.md)
+
+**Distribution format / 配布形式について:** CLIP Drop v1.0.4 is distributed only as a Windows x64 ZIP package (there is no standalone `.exe` release). Right-click `CLIP-Drop-v1.0.4-win-x64.zip`, choose **Extract All** into a new empty folder, keep the `CLIP Drop` folder name unchanged, and launch `CLIP Drop/CLIP Drop.exe`. The bundled `CLIP Drop/_internal/node.exe` is an internal runtime for MCP and is not the app launcher. ZIP SHA-256: `b9808ced328e905e92a971c479b3facaae42efc30327acb8126d697c778de382`. / CLIP Drop v1.0.4 の配布は Windows x64 版 ZIP のみで、単体 EXE 配布はありません。`CLIP-Drop-v1.0.4-win-x64.zip` を右クリックして「すべて展開」で新しい空のフォルダーへ展開し、`CLIP Drop` フォルダー名を変えずに `CLIP Drop/CLIP Drop.exe` を起動してください。同梱の `CLIP Drop/_internal/node.exe` は MCP 用の補助ランタイムであり、アプリ起動用ではありません。
 
 > **New in v1.0.4 / v1.0.4 の変更点**
 >
@@ -51,7 +55,7 @@ Drop flattened manga pages to separate speech balloons, lettering and art. Choos
   <a href="https://note.com/happy_duck780/n/n8a38199a75db"><img src="assets/buttons/read-note.png" alt="Read the introduction on note / noteで紹介記事を読む" width="260"></a>
 </p>
 
-[Download Windows ZIP (v1.0.4) / Windows版ZIP（v1.0.4）](https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.4/CLIP-Drop-v1.0.4-win-x64.zip) · [Open the PDF guide / PDFマニュアル](https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.4/CLIP-Drop-manual.pdf) · [Read the introduction on note / noteで紹介記事を読む](https://note.com/happy_duck780/n/n8a38199a75db)
+[Download Windows ZIP (v1.0.4) / Windows版ZIP（v1.0.4）](https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.4/CLIP-Drop-v1.0.4-win-x64.zip) · [GitHub repository / 配布元（GitHubトップ）](https://github.com/FURUYAN1234/clip-drop) · [Open the PDF guide / PDFマニュアル](https://github.com/FURUYAN1234/clip-drop/releases/download/v1.0.4/CLIP-Drop-manual.pdf) · [Read the introduction on note / noteで紹介記事を読む](https://note.com/happy_duck780/n/n8a38199a75db)
 
 ![Check balloon regions before uploading / API送信前に吹き出しの範囲を確認](assets/review-regions.png)
 
@@ -302,7 +306,7 @@ The CLIP vector layout follows the documented [clipfile-rs](https://github.com/A
 | Automatic Japanese Narration / 日本語おまかせナレーション | [GitHub](https://github.com/FURUYAN1234/ComfyUI-Local-Narration-Japanese) | [note](https://note.com/happy_duck780/n/nda7ed302d544) |
 | MangaScreen JP | [GitHub](https://github.com/FURUYAN1234/ComfyUI-MangaScreen-JP) | [note](https://note.com/happy_duck780/n/n5c89a250fb82) |
 | Local Handoff MCP | [GitHub](https://github.com/FURUYAN1234/local-handoff-mcp) | [note](https://note.com/happy_duck780/n/n806c7bc6de94) |
-| AI Usage · Remaining quota / 残量 | [GitHub](https://github.com/FURUYAN1234/codex-usage-overlay) | [note](https://note.com/happy_duck780/n/n98e53f17d74a) |
+| AI Usage · Remaining quota / 残量 | [GitHub](https://github.com/FURUYAN1234/codex-usage-overlay) | [note](https://note.com/happy_duck780/n/n75393114c6c7) |
 
 [Suite overview / アプリ・ワークフロー総合案内](https://note.com/happy_duck780/n/nbdf826604ce7)
 
